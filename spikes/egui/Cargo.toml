@@ -25,6 +25,8 @@ spike-core = { path = "../core" }
 [target.'cfg(target_os = "android")'.dependencies]
 eframe = { version = "=0.38.0", features = ["android-game-activity"] }
 egui-winit = "=0.38.0"
+# Feature unification turns on AccessKit's Android adapter; eframe doesn't.
+accesskit_winit = { version = "=0.34.3", features = ["accesskit_android"] }
 
 [profile.release]
 debug = false

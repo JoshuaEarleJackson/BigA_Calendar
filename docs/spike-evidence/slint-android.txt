@@ -1,0 +1,189 @@
+# Slint spike on Android (spikes/slint, android.app.NativeActivity, demo data, no SPIKE_BENCH)
+# Device: Motorola edge 2025 (motorola_edge_2025 / oulu, serial ZA223985WH), MediaTek SoC (Mali GPU),
+# Android 16 (SDK 36), build W1VDS36H.50-38-3-12, arm64-v8a, 1220x2712 px @ 450 dpi, portrait.
+# Build: scripts/dev.sh spikes/slint/android/build.sh (cargo-ndk release .so + spikes/tools/native-apk.sh,
+# no Gradle) => dist/spike-slint-debug.apk, 7,598,527 bytes (debug-signed with
+# /cargo-home/android-debug.keystore, arm64-v8a only). Date: 2026-12-14.
+# adb runs in the dev container: ANDROID_USB=1 scripts/dev.sh bash -c '...' (HOME=/cargo-home/adb-home).
+# Package dev.biga.spike.slint, activity android.app.NativeActivity.
+# Cold start: 5x (am force-stop; am start -W), 3 s apart, screen on and unlocked, USB powered.
+#   TotalTime/WaitTime are ActivityManager's launch -> first window draw ("Displayed").
+# Screenshot/logcat/gfxinfo/uiautomator: taken ~4 s after a separate cold launch with logcat cleared.
+
+$ ANDROID_USB=1 scripts/dev.sh bash -c 'adb wait-for-device; adb devices -l'
+List of devices attached
+ZA223985WH             device usb:1-5 product:oulu_g_sys model:motorola_edge_2025 device:oulu transport_id:1
+
+$ scripts/dev.sh spikes/slint/android/build.sh
+    Building arm64-v8a (aarch64-linux-android)
+   Compiling spike-slint v0.0.0 (/work/spikes/slint)
+    Finished `release` profile [optimized] target(s) in 5.64s
+-rw-r--r-- 1 root root 7598527 Dec 14 21:24 /work/dist/spike-slint-debug.apk
+
+$ adb install -r dist/spike-slint-debug.apk
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 649 ms
+
+# Cold start, 5 runs (run 1 = first launch after install)
+## run 1
+$ adb shell am force-stop dev.biga.spike.slint; adb shell am start -W -n dev.biga.spike.slint/android.app.NativeActivity
+Starting: Intent { cmp=dev.biga.spike.slint/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.slint/android.app.NativeActivity
+TotalTime: 362
+WaitTime: 366
+Complete
+## run 2
+$ adb shell am force-stop dev.biga.spike.slint; adb shell am start -W -n dev.biga.spike.slint/android.app.NativeActivity
+Starting: Intent { cmp=dev.biga.spike.slint/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.slint/android.app.NativeActivity
+TotalTime: 313
+WaitTime: 315
+Complete
+## run 3
+$ adb shell am force-stop dev.biga.spike.slint; adb shell am start -W -n dev.biga.spike.slint/android.app.NativeActivity
+Starting: Intent { cmp=dev.biga.spike.slint/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.slint/android.app.NativeActivity
+TotalTime: 307
+WaitTime: 310
+Complete
+## run 4
+$ adb shell am force-stop dev.biga.spike.slint; adb shell am start -W -n dev.biga.spike.slint/android.app.NativeActivity
+Starting: Intent { cmp=dev.biga.spike.slint/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.slint/android.app.NativeActivity
+TotalTime: 267
+WaitTime: 269
+Complete
+## run 5
+$ adb shell am force-stop dev.biga.spike.slint; adb shell am start -W -n dev.biga.spike.slint/android.app.NativeActivity
+Starting: Intent { cmp=dev.biga.spike.slint/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.slint/android.app.NativeActivity
+TotalTime: 269
+WaitTime: 272
+Complete
+
+# slint TotalTime: [362, 313, 307, 267, 269] ms, median 307 ms
+# slint WaitTime:  [366, 315, 310, 269, 272] ms, median 310 ms
+# Separate capture launch: logcat "Displayed ... +271ms" at 14:29:28.769 and the app's own first
+# frame (STARTUP first_frame_epoch_ms) at 14:29:28.885 => ~390 ms launch -> first Slint frame.
+
+$ adb exec-out screencap -p > /work/docs/spike-evidence/slint-android-full.png
+# Result: NOT the full year. All 12 month rows fill the screen height, but only ~13 of 37 day
+# columns are visible; the title reads "HE BIG CALENDAR 202" (clipped left) and the month labels
+# are off-screen to the left. Initial fit appears to fit height rather than the whole grid in
+# portrait. HUD reads "cells 192/444  frame cpu 0.00 ms avg / 0.00 max" (frame timing is not
+# measured on Android) and is drawn under the status bar; the button panel (+ - Fit 2k events /
+# Left Up Down Right) is drawn under the 3-button navigation bar. Day numbers and event labels
+# (Ski week, Exam, Party, Trip) are rendered, large and legible.
+
+$ adb shell pidof dev.biga.spike.slint
+29743
+$ adb logcat -d --pid=29743   # logcat cleared (adb logcat -c) just before the launch
+--------- beginning of main
+12-14 14:29:28.544 29743 29743 I iga.spike.slint: Late-enabling -Xcheck:jni
+12-14 14:29:28.564 29743 29743 I iga.spike.slint: Using generational CollectorTypeCMC GC.
+12-14 14:29:28.571 29743 29743 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-14 14:29:28.608 29743 29743 D CompatChangeReporter: Compat change id reported: 242716250; UID 10536; state: ENABLED
+12-14 14:29:28.620 29743 29743 W System  : ClassLoader referenced unknown path: 
+12-14 14:29:28.621 29743 29743 D nativeloader: Configuring clns-9 for other apk . target_sdk_version=34, uses_libraries=, library_path=/data/app/~~jv27cQuL6TPUH89-hQF0yA==/dev.biga.spike.slint-6_hjOoL_QgObtxKsrIjiuw==/lib/arm64:/data/app/~~jv27cQuL6TPUH89-hQF0yA==/dev.biga.spike.slint-6_hjOoL_QgObtxKsrIjiuw==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/dev.biga.spike.slint
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment: Currently set values for:
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment: dev.biga.spike.slint is not listed in per-application setting
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment: ANGLE allowlist from config: 
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment: dev.biga.spike.slint is not listed in ANGLE allowlist or settings, returning default
+12-14 14:29:28.631 29743 29743 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-14 14:29:28.636 29743 29743 I Typeface: updateThemeFont new=Exo2-Regular;old=sans-serif;new=Exo2-Stacked;old=
+--------- beginning of system
+12-14 14:29:28.640 29743 29759 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-14 14:29:28.648 29743 29743 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-14 14:29:28.660 29743 29759 I HWUI    : setGrContext nullptr-->validptr
+12-14 14:29:28.662 29743 29743 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+12-14 14:29:28.671 29743 29743 W HWUI    : Image decoding logging dropped!
+12-14 14:29:28.673 29743 29743 W HWUI    : Image decoding logging dropped!
+12-14 14:29:28.681 29743 29743 W HWUI    : Image decoding logging dropped!
+12-14 14:29:28.687 29743 29743 D nativeloader: Load /data/app/~~jv27cQuL6TPUH89-hQF0yA==/dev.biga.spike.slint-6_hjOoL_QgObtxKsrIjiuw==/lib/arm64/libspike_slint.so using class loader ns clns-9 (caller=<unknown>): ok
+12-14 14:29:28.688 29743 29743 I android-activity: Creating: Activity = 0x31f2, saved state size = 0
+12-14 14:29:28.736 29743 29743 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-14 14:29:28.736 29743 29743 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-14 14:29:28.755 29743 29743 E iga.spike.slint: [perfctl] 29743 29743 FPSGO ver:7
+12-14 14:29:28.755 29743 29743 E iga.spike.slint: [perfctl] 1 1 1 0
+12-14 14:29:28.755 29743 29743 D BufferQueueConsumer: [](id:742f00000000,api:0,p:-1,c:29743) connect: controlledByApp=false
+12-14 14:29:28.756 29743 29743 D BLASTBufferQueue: [VRI[NativeActivity]#0](f:0,a:0) constructor()
+12-14 14:29:28.757 29743 29743 D BLASTBufferQueue: [VRI[NativeActivity]#0](f:0,a:0) update width=1220 height=2712 format=4 mTransformHint=0
+12-14 14:29:28.807 29743 29743 D InsetsController: hide(ime(), fromIme=false)
+12-14 14:29:28.807 29743 29743 I ImeTracker: dev.biga.spike.slint:2bfbb93b: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-14 14:29:28.813 29743 29743 I ImeTracker: dev.biga.spike.slint:cfedc03: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+12-14 14:29:28.815 29743 29766 D iga.spike.slint: Can't load libmbrainSDK
+12-14 14:29:28.815 29743 29766 D iga.spike.slint: initMbrain failed
+12-14 14:29:28.815 29743 29743 D InsetsController: hide(ime(), fromIme=false)
+12-14 14:29:28.815 29743 29743 I ImeTracker: dev.biga.spike.slint:cfedc03: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-14 14:29:28.885 29743 29765 I RustStdoutStderr: STARTUP first_frame_epoch_ms=1797283768885
+12-14 14:29:28.886 29743 29766 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-14 14:29:28.887 29743 29766 D BLASTBufferQueue: [VRI[NativeActivity]#0](f:0,a:1) acquireNextBufferLocked size=1220x2712 mFrameNumber=1 applyTransaction=true mTimestamp=5968322625355(auto) mPendingTransactions.size=0 graphicBufferId=127745212284928 transform=0
+12-14 14:29:28.887 29743 29766 D iga.spike.slint: Can't load libmbrainSDK
+12-14 14:29:28.887 29743 29766 D iga.spike.slint: initMbrain failed
+12-14 14:29:29.398 29743 29748 I iga.spike.slint: Compiler allocated 5511KB to compile void android.view.ViewRootImpl.performTraversals()
+# stdout does reach logcat (tag RustStdoutStderr): STARTUP first_frame_epoch_ms=1797283768885.
+# No panic / FATAL / tombstone.
+
+$ adb shell dumpsys gfxinfo dev.biga.spike.slint   # first 27 lines; rest is buffer/memory listing
+Applications Graphics Acceleration Info:
+Uptime: 5972976 Realtime: 5972976
+
+** Graphics info for pid 29743 [dev.biga.spike.slint] **
+
+Stats since: 5968075337278ns
+Total frames rendered: 0
+Janky frames: 0 (0.00%)
+Janky frames (legacy): 0 (0.00%)
+50th percentile: 4950ms
+90th percentile: 4950ms
+95th percentile: 4950ms
+99th percentile: 4950ms
+Number Missed Vsync: 0
+Number High input latency: 0
+Number Slow UI thread: 0
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 0
+Number Frame deadline missed: 0
+Number Frame deadline missed (legacy): 0
+HISTOGRAM: (all buckets 0)
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: (all buckets 0)
+# Not useful: "Total frames rendered: 0" - Slint renders directly into the NativeActivity window
+# surface, bypassing HWUI, so gfxinfo has no frame stats (only 2 window buffers of 1220x2712).
+
+$ adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml
+UI hierchary dumped to: /sdcard/ui.xml
+(full output: docs/spike-evidence/slint-android-uiautomator.xml)
+# Accessibility (no TalkBack): only the NativeActivity decor views: an action bar with
+# TextView "BigA spike slint" at [0,128][1220,286] (exists in the view tree but is not visible in the
+# screenshot - the native surface covers it) and two empty android.view.View nodes over
+# [0,286][1220,2577], one focusable, no text/content-desc. No day-cell nodes; "Friday 1 January
+# 2027, 1 event: New Year" does NOT appear. The Slint accessibility tree is not exposed to Android
+# accessibility (at least while no accessibility service is active; TalkBack is A5).
+
+# Manual checks (owner, pending)
+# A1 year visible at launch (whole 2027 grid on screen without interaction) ........ PENDING
+#    (screenshot above suggests FAIL in portrait: only ~1/3 of the columns are shown)
+# A2 pinch-zoom from full year to a full-screen single day ......................... PENDING
+# A3 one-finger pan (drag) ......................................................... PENDING
+# A4 on-screen +/-/Fit/arrow buttons work (note: arrow row is under the nav bar) .... PENDING
+# A5 TalkBack announces day cells (e.g. "Friday 1 January 2027, 1 event: New Year") PENDING
+# A6 rotation portrait <-> landscape keeps state and re-fits ........................ PENDING

@@ -1,0 +1,253 @@
+# egui spike on Android (spikes/egui/android, GameActivity + wgpu/Vulkan, demo data, no SPIKE_BENCH)
+# Device: Motorola edge 2025 (motorola_edge_2025 / oulu, serial ZA223985WH), MediaTek SoC (Mali GPU),
+# Android 16 (SDK 36), build W1VDS36H.50-38-3-12, arm64-v8a, 1220x2712 px @ 450 dpi, portrait.
+# Build: scripts/dev.sh spikes/egui/android/build.sh (cargo-ndk release .so + Gradle assembleDebug)
+# => dist/spike-egui-debug.apk, 24,762,479 bytes (debug-signed, arm64-v8a only). Date: 2026-12-14.
+# adb runs in the dev container: ANDROID_USB=1 scripts/dev.sh bash -c '...' (HOME=/cargo-home/adb-home).
+# Package dev.biga.spike.egui, activity .MainActivity (app/build.gradle.kts, AndroidManifest.xml).
+# Cold start: 5x (am force-stop; am start -W), 3 s apart, screen on and unlocked, USB powered.
+#   TotalTime/WaitTime are ActivityManager's launch -> first window draw ("Displayed"). For egui that
+#   is the GameActivity's Java window, NOT the first egui frame (see STARTUP line below).
+# Screenshot/logcat/gfxinfo/uiautomator: taken ~4 s after a separate cold launch with logcat cleared.
+
+$ ANDROID_USB=1 scripts/dev.sh bash -c 'adb wait-for-device; adb devices -l'
+List of devices attached
+ZA223985WH             device usb:1-5 product:oulu_g_sys model:motorola_edge_2025 device:oulu transport_id:1
+
+$ scripts/dev.sh spikes/egui/android/build.sh
+    Building arm64-v8a (aarch64-linux-android)
+    Finished `release` profile [optimized] target(s) in 1.01s
+     Copying libraries to /work/spikes/egui/android/app/src/main/jniLibs
+-rw-r--r-- 1 root root 24762479 Dec 14 21:24 /work/dist/spike-egui-debug.apk
+
+$ adb install -r dist/spike-egui-debug.apk
+Performing Streamed Install
+adb: failed to install dist/spike-egui-debug.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.biga.spike.egui signatures do not match newer version; ignoring!]
+# Gradle signs with ~/.android/debug.keystore, which lives in the ephemeral container HOME, so every
+# fresh container build gets a new debug key. The spike app holds no data; uninstalled and reinstalled:
+$ adb uninstall dev.biga.spike.egui; adb install -r dist/spike-egui-debug.apk
+Success
+Performing Streamed Install
+Success
+
+# Cold start, 5 runs (run 1 = first launch after install)
+## run 1
+$ adb shell am force-stop dev.biga.spike.egui; adb shell am start -W -n dev.biga.spike.egui/.MainActivity
+Starting: Intent { cmp=dev.biga.spike.egui/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.egui/.MainActivity
+TotalTime: 901
+WaitTime: 903
+Complete
+## run 2
+$ adb shell am force-stop dev.biga.spike.egui; adb shell am start -W -n dev.biga.spike.egui/.MainActivity
+Starting: Intent { cmp=dev.biga.spike.egui/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.egui/.MainActivity
+TotalTime: 471
+WaitTime: 476
+Complete
+## run 3
+$ adb shell am force-stop dev.biga.spike.egui; adb shell am start -W -n dev.biga.spike.egui/.MainActivity
+Starting: Intent { cmp=dev.biga.spike.egui/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.egui/.MainActivity
+TotalTime: 452
+WaitTime: 486
+Complete
+## run 4
+$ adb shell am force-stop dev.biga.spike.egui; adb shell am start -W -n dev.biga.spike.egui/.MainActivity
+Starting: Intent { cmp=dev.biga.spike.egui/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.egui/.MainActivity
+TotalTime: 585
+WaitTime: 587
+Complete
+## run 5
+$ adb shell am force-stop dev.biga.spike.egui; adb shell am start -W -n dev.biga.spike.egui/.MainActivity
+Starting: Intent { cmp=dev.biga.spike.egui/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.biga.spike.egui/.MainActivity
+TotalTime: 390
+WaitTime: 391
+Complete
+
+# egui TotalTime: [901, 471, 452, 585, 390] ms, median 471 ms
+# egui WaitTime:  [903, 476, 486, 587, 391] ms, median 486 ms
+# Separate capture launch: TotalTime 408 / WaitTime 410; logcat shows intent START at 14:29:36.314,
+# "Displayed ... +408ms" at 14:29:36.714 and the app's own first egui frame
+# (STARTUP first_frame_epoch_ms) at 14:29:36.940 => ~630 ms launch -> first egui frame,
+# i.e. ~230 ms after the moment ActivityManager counts as "Displayed".
+
+$ adb exec-out screencap -p > /work/docs/spike-evidence/egui-android-full.png
+# Result: full 2027 year grid visible (12 month rows JAN..DEC x 37 weekday-aligned columns, title
+# "THE BIG CALENDAR 2027", event bars Jan 1, Feb ski week, Jun trip, Dec holiday). The grid is
+# width-fitted, so in portrait it occupies only the middle ~25% of the screen height; day numbers
+# are not drawn at this zoom. HUD "cells 444/444  build 3.26 ms avg / 25.86 max" is drawn under the
+# status bar, and the bottom button row (Left/Up/Down/Right) sits under the 3-button navigation bar
+# (app draws edge-to-edge without honouring system-bar insets).
+
+$ adb shell pidof dev.biga.spike.egui
+29972
+$ adb logcat -d --pid=29972   # logcat cleared (adb logcat -c) just before the launch
+--------- beginning of main
+12-14 14:29:36.351 29972 29972 I biga.spike.egui: Late-enabling -Xcheck:jni
+12-14 14:29:36.372 29972 29972 I biga.spike.egui: Using generational CollectorTypeCMC GC.
+12-14 14:29:36.379 29972 29972 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-14 14:29:36.444 29972 29972 D nativeloader: Configuring clns-9 for other apk /data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/lib/arm64:/data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/dev.biga.spike.egui
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment: Currently set values for:
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment: dev.biga.spike.egui is not listed in per-application setting
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment: ANGLE allowlist from config: 
+12-14 14:29:36.456 29972 29972 V GraphicsEnvironment: dev.biga.spike.egui is not listed in ANGLE allowlist or settings, returning default
+12-14 14:29:36.457 29972 29972 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-14 14:29:36.475 29972 29972 I Typeface: updateThemeFont new=Exo2-Regular;old=sans-serif;new=Exo2-Stacked;old=
+--------- beginning of system
+12-14 14:29:36.480 29972 29992 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-14 14:29:36.499 29972 29992 I HWUI    : setGrContext nullptr-->validptr
+12-14 14:29:36.504 29972 29972 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-14 14:29:36.509 29972 29972 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-14 14:29:36.519 29972 29972 D gti.InputConnection: InputConnection created
+12-14 14:29:36.519 29972 29972 D gti.InputConnection: setEditorInfo
+12-14 14:29:36.529 29972 29972 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+12-14 14:29:36.542 29972 29972 I biga.spike.egui: hiddenapi: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/appcompat/widget/ViewUtils; (domain=app, TargetSdkVersion=37) using reflection: allowed
+12-14 14:29:36.544 29972 29972 I GameActivity: Looking for library libspike_egui.so
+12-14 14:29:36.584 29972 29972 I GameActivity: Found library libspike_egui.so. Loading...
+12-14 14:29:36.588 29972 29972 D nativeloader: Load /data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/base.apk!/lib/arm64-v8a/libspike_egui.so using class loader ns clns-9 (caller=/data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/base.apk): ok
+12-14 14:29:36.591 29972 29972 D GameActivity: GameActivity_register
+12-14 14:29:36.592 29972 29972 V GameActivity: Registering com/google/androidgamesdk/GameActivity's 24 native methods...
+12-14 14:29:36.592 29972 29972 D GameActivity: SDK version: 36
+12-14 14:29:36.593 29972 29972 I android-activity: Creating: Activity = 0x3266, saved state size = 0
+12-14 14:29:36.594 29972 29972 V threaded_app: Creating: 0xb400007c6d326580
+12-14 14:29:36.594 29972 29972 V threaded_app: Callbacks set: 0xb400007c6d3265d0
+12-14 14:29:36.594 29972 29972 V threaded_app: Launching android_app_entry in a thread
+12-14 14:29:36.594 29972 30003 V threaded_app: android_app_entry called
+12-14 14:29:36.594 29972 30003 V threaded_app: android_app = 0xb400007c0f165900
+12-14 14:29:36.594 29972 30003 V threaded_app: config = 0xb400007c6d556ba0
+12-14 14:29:36.594 29972 30003 V threaded_app: activity = 0xb400007c6d326580
+12-14 14:29:36.594 29972 30003 V threaded_app: assetmanager = 0xb400007c72b4fd00
+12-14 14:29:36.594 29972 30003 V threaded_app: Config: mcc=310 mnc=260 lang=en cnt=US orien=1 touch=3 dens=450 keys=1 nav=1 keysHid=3 navHid=0 sdk=36 size=2 long=2 modetype=1 modenight=1
+12-14 14:29:36.611 29972 29972 V GameActivity: onStart_native
+12-14 14:29:36.611 29972 29972 V threaded_app: Start: 0xb400007c6d326580
+12-14 14:29:36.611 29972 30003 V threaded_app: activityState=11
+12-14 14:29:36.618 29972 29972 V threaded_app: Resume: 0xb400007c6d326580
+12-14 14:29:36.618 29972 30003 V threaded_app: activityState=12
+12-14 14:29:36.644 29972 29972 V GameActivity: onImeInsetsChanged from Text Listener
+12-14 14:29:36.644 29972 29972 V threaded_app: WindowInsetsChanged: 0xb400007c6d326580
+12-14 14:29:36.652 29972 29972 E biga.spike.egui: [perfctl] 29972 29972 FPSGO ver:7
+12-14 14:29:36.652 29972 29972 E biga.spike.egui: [perfctl] 1 1 1 0
+12-14 14:29:36.653 29972 29972 D BufferQueueConsumer: [](id:751400000000,api:0,p:-1,c:29972) connect: controlledByApp=false
+12-14 14:29:36.654 29972 29972 D BLASTBufferQueue: [VRI[MainActivity]#0](f:0,a:0) constructor()
+12-14 14:29:36.654 29972 29972 D BLASTBufferQueue: [VRI[MainActivity]#0](f:0,a:0) update width=1220 height=2712 format=-3 mTransformHint=0
+12-14 14:29:36.657 29972 29972 V threaded_app: ContentRectChanged: 0xb400007c6d326580 -- (0 0) (1220 2712)
+12-14 14:29:36.661 29972 29972 D BufferQueueConsumer: [](id:751400000001,api:0,p:-1,c:29972) connect: controlledByApp=false
+12-14 14:29:36.661 29972 29972 D BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:0,a:0) constructor()
+12-14 14:29:36.661 29972 29972 D BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:0,a:0) update width=1220 height=2712 format=4 mTransformHint=0
+12-14 14:29:36.662 29972 29972 V GameActivity: onSurfaceCreated_native
+12-14 14:29:36.662 29972 29972 V threaded_app: NativeWindowCreated: 0xb400007c6d326580 -- 0xb400007c7861cc10
+12-14 14:29:36.662 29972 29972 V threaded_app: android_app_set_window called
+12-14 14:29:36.662 29972 30003 V threaded_app: APP_CMD_INIT_WINDOW
+12-14 14:29:36.662 29972 29972 V threaded_app: NativeWindowResized: 0xb400007c6d326580 -- 0xb400007c7861cc10 ( 1220 x 2712 )
+12-14 14:29:36.662 29972 29972 V threaded_app: NativeWindowRedrawNeeded: 0xb400007c6d326580 -- 0xb400007c7861cc10
+12-14 14:29:36.671 29972 30003 D vulkan  : searching for layers in '/data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/lib/arm64'
+12-14 14:29:36.671 29972 30003 D vulkan  : searching for layers in '/data/app/~~dF-6G5Gfqvm0pBqM0a3AcQ==/dev.biga.spike.egui-j6JJvaH_El0MWqhz05JrWA==/base.apk!/lib/arm64-v8a'
+12-14 14:29:36.679 29972 29992 D biga.spike.egui: Can't load libmbrainSDK
+12-14 14:29:36.679 29972 29992 D biga.spike.egui: initMbrain failed
+12-14 14:29:36.703 29972 29992 E HWUI    : fbcNotifySbeRescue error: undefined symbol: fbcNotifySbeRescue
+12-14 14:29:36.703 29972 29992 E HWUI    : fbcNotifyHintFrame error: undefined symbol: fbcNotifyHintFrame
+12-14 14:29:36.704 29972 29992 E HWUI    : updateSbeFeatureOption error: undefined symbol: updateSbeFeatureOption
+12-14 14:29:36.704 29972 29992 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-14 14:29:36.705 29972 29992 D BLASTBufferQueue: [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1220x2712 mFrameNumber=1 applyTransaction=true mTimestamp=5976140770509(auto) mPendingTransactions.size=0 graphicBufferId=128728759795712 transform=0
+12-14 14:29:36.705 29972 29992 D biga.spike.egui: Can't load libmbrainSDK
+12-14 14:29:36.705 29972 29992 D biga.spike.egui: initMbrain failed
+12-14 14:29:36.737 29972 29972 V threaded_app: WindowFocusChanged: 0xb400007c6d326580 -- 1
+12-14 14:29:36.741 29972 29972 D InsetsController: hide(ime(), fromIme=false)
+12-14 14:29:36.741 29972 29972 I ImeTracker: dev.biga.spike.egui:1ac750c0: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-14 14:29:36.940 29972 30002 I RustStdoutStderr: STARTUP first_frame_epoch_ms=1797283776940
+12-14 14:29:36.949 29972 30003 D BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:0,a:1) acquireNextBufferLocked size=1220x2712 mFrameNumber=1 applyTransaction=true mTimestamp=5976384896663(auto) mPendingTransactions.size=0 graphicBufferId=128728759795754 transform=0
+12-14 14:29:36.956 29972 30003 D Surface : Surface::disconnect
+12-14 14:29:36.998 29972 30003 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.012 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.012 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.012 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.029 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.029 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.029 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.029 29972 30008 E BLASTBufferQueue: [9f30183 SurfaceView[dev.biga.spike.egui/dev.biga.spike.egui.MainActivity]#1](f:1,a:7) acquireNextBufferLocked: Can't acquire next buffer. Already acquired max frames 7 max:5 + 2
+12-14 14:29:37.259 29972 29976 I biga.spike.egui: Compiler allocated 5511KB to compile void android.view.ViewRootImpl.performTraversals()
+# stdout does reach logcat (tag RustStdoutStderr): STARTUP first_frame_epoch_ms=1797283776940.
+# No panic / FATAL / tombstone. Renderer is Vulkan (wgpu). The BLASTBufferQueue
+# "Can't acquire next buffer. Already acquired max frames 7" errors appear right after the first
+# frames (SurfaceView swapchain over-acquiring); no visible effect in the screenshot.
+
+$ adb shell dumpsys gfxinfo dev.biga.spike.egui   # first 27 lines; rest is buffer/memory listing
+Applications Graphics Acceleration Info:
+Uptime: 5980615 Realtime: 5980615
+
+** Graphics info for pid 29972 [dev.biga.spike.egui] **
+
+Stats since: 5975914722586ns
+Total frames rendered: 5
+Janky frames: 1 (20.00%)
+Janky frames (legacy): 3 (60.00%)
+50th percentile: 200ms
+90th percentile: 200ms
+95th percentile: 200ms
+99th percentile: 200ms
+Number Missed Vsync: 1
+Number High input latency: 5
+Number Slow UI thread: 1
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 1
+Number Frame deadline missed: 1
+Number Frame deadline missed (legacy): 1
+HISTOGRAM: 7ms=2 200ms=3   (all other buckets 0)
+50th gpu percentile: 3ms
+90th gpu percentile: 4ms
+95th gpu percentile: 4ms
+99th gpu percentile: 4ms
+GPU HISTOGRAM: 3ms=3 4ms=2   (all other buckets 0)
+# Not useful for egui: these stats cover only HWUI (Java view) frames of the GameActivity window
+# (5 frames); egui renders via Vulkan into the SurfaceView, which gfxinfo does not count. The
+# buffer listing does show 7 SurfaceView buffers of 1220x2712 (~13 MiB each).
+
+$ adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml
+UI hierchary dumped to: /sdcard/ui.xml
+(full output: docs/spike-evidence/egui-android-uiautomator.xml)
+# Accessibility (no TalkBack): the tree ends at a single focusable android.view.SurfaceView
+# [0,0][1220,2712] with empty text/content-desc. No day-cell nodes; "Friday 1 January 2027, 1 event:
+# New Year" does NOT appear. The AccessKit tree is not exposed to Android accessibility (at least not
+# while no accessibility service is active; whether TalkBack activation changes this is A5).
+
+# Manual checks (owner, pending)
+# A1 year visible at launch (whole 2027 grid on screen without interaction) ........ PENDING
+# A2 pinch-zoom from full year to a full-screen single day ......................... PENDING
+# A3 one-finger pan (drag) ......................................................... PENDING
+# A4 on-screen +/-/Fit/arrow buttons work (note: arrow row is under the nav bar) .... PENDING
+# A5 TalkBack announces day cells (e.g. "Friday 1 January 2027, 1 event: New Year") PENDING
+# A6 rotation portrait <-> landscape keeps state and re-fits ........................ PENDING
+
+# AccessKit Android adapter enabled (2026-12-14)
+# Cause of TalkBack "unlabeled": accesskit_winit 0.34.3 has accesskit_android as an
+# optional Android-only dep; eframe's `accesskit` feature never enables it, so it
+# was absent from Cargo.lock.
+# Cargo.toml change (under [target.'cfg(target_os = "android")'.dependencies]):
+#   # Feature unification turns on AccessKit's Android adapter; eframe doesn't.
+#   accesskit_winit = { version = "=0.34.3", features = ["accesskit_android"] }
+# Build (scripts/dev.sh spikes/egui/android/build.sh): OK, "Adding accesskit_android v0.10.0".
+# Cargo.lock:
+#   name = "accesskit_android"
+#   version = "0.10.0"
+# License (accesskit_android 0.10.0 Cargo.toml): MIT OR Apache-2.0
+# uiautomator dump (no accessibility service enabled) ->
+#   egui-android-uiautomator-accesskit.xml: 365 TextView day cells with
+#   content-desc, e.g. "Friday 1 January 2027, 1 event: New Year"; 8 Buttons:
+#   "+", "-", "Fit", "2k events", "Left", "Up", "Down", "Right".
+# logcat --pid: no panics (only vendor HWUI "undefined symbol: fbcNotify*" noise).
+# A5 still needs a manual TalkBack check by the owner.
