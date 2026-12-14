@@ -278,3 +278,25 @@ UI hierchary dumped to: /sdcard/ui.xml
 # 12x37 grid visible ("cells 444/444"), title and JAN..DEC labels and the last
 # column on screen; HUD below the status bar; +/-/Fit/2k and Left/Up/Down/Right
 # all above the navigation bar. A1/A4 screenshot-level PASS (owner check still pending).
+
+# 31-column layout (owner D1 amendment, 2026-12-14)
+# Grid is now 12 x 31: day n of every month in column n-1, weekend shaded per
+# cell (Day::is_weekend), cells after a month's last day filled grey
+# (#c8c8c8), full weekday name below the day number when
+# spike_core::weekday_font(w, h) says it fits (>= 9 px font, "Wednesday" ~6 em
+# within 90% of cell width), hidden otherwise. HUD "cells n/372" (ROWS*COLS).
+# Rebuilt APK (scripts/dev.sh spikes/egui/android/build.sh), `adb install -r`
+# Success (no uninstall). Portrait forced via settings accelerometer_rotation 0 /
+# user_rotation 0 for the shots, auto-rotate restored afterwards.
+# egui-android-31col-full.png (portrait 1220x2712, cold launch, TotalTime 596 ms):
+#   "cells 372/372"; 31 columns, day 1 in the far-left column of every row
+#   (JAN..DEC), weekend cells shaded individually (e.g. JAN 2/3, FEB 6/7),
+#   grey cells after month end: FEB 29-31, APR/JUN/SEP/NOV 31. No weekday
+#   names at fit (cells too small), no column header.
+# egui-android-31col-zoom.png: 8 taps on "+" (uiautomator bounds
+#   [311,2287][435,2411], tapped at 373,2349) after checking topResumedActivity
+#   = dev.biga.spike.egui. "cells 99/372"; columns 13..18 of MAR..SEP with full
+#   names "Saturday", "Wednesday", ... under each day number; weekday names match
+#   2027 (13 Mar Sat, 13 Apr Tue, 13 May Thu, 13 Jun Sun, ...); Sat/Sun cells
+#   shaded in different columns per row; event bands ("Trip", "Ski week",
+#   "Party") still drawn.

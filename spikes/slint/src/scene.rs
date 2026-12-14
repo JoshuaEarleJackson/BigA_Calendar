@@ -3,7 +3,7 @@
 use slint::{Color, ModelRc, SharedString, VecModel};
 use spike_core::{
     Camera, Event, LABEL_W, MONTH_ABBR, Pattern, TITLE_H, WORLD_W, Year, cell_rect, day_label,
-    is_weekend_col, share,
+    dom_font, share, weekday_font,
 };
 
 use crate::{Band, Blank, DayCell, Label};
@@ -67,8 +67,10 @@ pub fn build(year: &Year, events: &[Event], cov: &[Vec<u32>], cam: &Camera) -> F
                         w: s[2],
                         h: s[3],
                         dom: SharedString::from(d.dom.to_string()),
-                        font: (s[2] * 0.3).min(28.0).round(),
-                        weekend: is_weekend_col(col),
+                        font: dom_font(s[2]),
+                        weekday: d.weekday_name().into(),
+                        weekday_font: weekday_font(s[2], s[3]).unwrap_or(0.0),
+                        weekend: d.is_weekend(),
                         label: day_label(year, d.ordinal, events, c).into(),
                         bands: bands(events, c, s),
                     });

@@ -100,7 +100,7 @@ files) and screenshots `docs/spike-evidence/{egui,slint}-ios-full.png`
 
 | Check | What | Result |
 |---|---|---|
-| I1 | Whole year (12 x 37 grid, title, JAN..DEC) visible at launch in portrait, nothing under the status bar / home indicator | |
+| I1 | Whole year (12 x 31 grid, title, JAN..DEC) visible at launch in portrait, nothing under the status bar / home indicator | |
 | I2 | Pinch-zoom from full year to a single day filling the screen | |
 | I3 | One-finger pan (drag) | |
 | I4 | On-screen + / - / Fit (and arrows) reachable and working | |

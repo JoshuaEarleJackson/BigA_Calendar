@@ -174,8 +174,8 @@ pub fn preset(phase: Phase, cam: &mut Camera) {
         Phase::Mid => cam.zoom_centre(4.0),
         Phase::Max => {
             cam.zoom_centre(f32::MAX);
-            // 10 June 2027: row 5, col 1 + 9 (June starts on Tuesday).
-            let r = crate::cell_rect(5, 10);
+            // 10 June 2027: row 5, col 9 (day n is in column n - 1).
+            let r = crate::cell_rect(5, 9);
             cam.centre_on([r[0] + r[2] / 2.0, r[1] + r[3] / 2.0]);
         }
     }

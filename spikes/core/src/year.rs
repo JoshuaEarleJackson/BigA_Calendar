@@ -1,4 +1,5 @@
-//! Year grid model: 12 month rows x 37 Monday-aligned columns.
+//! Year grid model: 12 month rows x 31 columns. Day n of every month is in
+//! column n - 1 (no weekday offset); cells after a month's last day are blank.
 
 use crate::{COLS, ROWS};
 
@@ -45,8 +46,22 @@ pub struct Day {
     pub weekday: u8,
     /// Grid row (= month).
     pub row: usize,
-    /// Grid column.
+    /// Grid column (= day of month - 1).
     pub col: usize,
+}
+
+impl Day {
+    /// Saturday or Sunday (shaded per cell).
+    #[must_use]
+    pub fn is_weekend(&self) -> bool {
+        self.weekday >= 5
+    }
+
+    /// Full weekday name, "Monday" ... "Sunday".
+    #[must_use]
+    pub fn weekday_name(&self) -> &'static str {
+        WEEKDAY_NAMES[self.weekday as usize]
+    }
 }
 
 /// The year: days plus a (row, col) -> day lookup.
@@ -94,9 +109,8 @@ impl Year {
         let mut days = Vec::with_capacity(366);
         let mut grid = vec![None; ROWS * COLS];
         for m in 0..12u8 {
-            let offset = weekday(year, m, 1) as usize;
             for dom in 1..=days_in_month(year, m) {
-                let col = offset + dom as usize - 1;
+                let col = dom as usize - 1;
                 let ordinal = days.len() as u16;
                 grid[m as usize * COLS + col] = Some(ordinal);
                 days.push(Day {
@@ -133,7 +147,10 @@ impl Year {
     pub fn date_label(&self, d: &Day) -> String {
         format!(
             "{} {} {} {}",
-            WEEKDAY_NAMES[d.weekday as usize], d.dom, MONTH_NAMES[d.month as usize], self.year
+            d.weekday_name(),
+            d.dom,
+            MONTH_NAMES[d.month as usize],
+            self.year
         )
     }
 }
@@ -146,13 +163,34 @@ mod tests {
     fn year_2027_layout() {
         let y = Year::new(2027);
         assert_eq!(y.days.len(), 365);
-        // 1 Jan 2027 is a Friday -> column 4.
+        // 1 Jan 2027 is a Friday, but every month starts in column 0.
         assert_eq!(y.days[0].weekday, 4);
-        assert_eq!(y.days[0].col, 4);
+        assert_eq!(y.days[0].col, 0);
+        assert_eq!(y.days[0].weekday_name(), "Friday");
+        assert_eq!(y.at(0, 30).map(|d| d.dom), Some(31));
         let jun10 = y.days[y.ordinal(5, 10) as usize];
+        assert_eq!(jun10.col, 9);
         assert_eq!(y.date_label(&jun10), "Thursday 10 June 2027");
-        assert!(y.days.iter().all(|d| d.col < COLS));
-        assert!(y.at(0, 0).is_none());
+        assert!(y.days.iter().all(|d| d.col == d.dom as usize - 1));
+        // The longest month fills exactly COLS = 31 columns.
+        assert_eq!(COLS, 31);
+        assert_eq!(y.days.iter().map(|d| d.col).max(), Some(COLS - 1));
+        // Feb 2027 has 28 days: columns 28..30 are blank; so is 31 April.
+        assert!(y.at(1, 27).is_some());
+        assert!((28..COLS).all(|c| y.at(1, c).is_none()));
+        assert!(y.at(3, 30).is_none());
+    }
+
+    #[test]
+    fn weekend_is_per_day() {
+        let y = Year::new(2027);
+        // 2 Jan 2027 is a Saturday, 3 Jan a Sunday, 4 Jan a Monday.
+        let weekend: Vec<bool> = (0..3)
+            .map(|c| y.at(0, c + 1).unwrap().is_weekend())
+            .collect();
+        assert_eq!(weekend, [true, true, false]);
+        // Same column, different weekday: 2 Feb 2027 is a Tuesday.
+        assert!(!y.at(1, 1).unwrap().is_weekend());
     }
 
     #[test]

@@ -202,3 +202,20 @@ UI hierchary dumped to: /sdcard/ui.xml
 # whole 12x37 grid visible ("cells 444/444"), title "THE BIG CALENDAR 2027",
 # JAN..DEC labels and the last column on screen; controls fully visible above
 # the 3-button nav bar. A1 screenshot-level PASS (owner check still pending).
+
+# 31-column layout (owner D1 amendment, 2026-12-14)
+# Same model as egui (spike-core): 12 x 31 grid, day n in column n-1, weekend
+# shading per cell (DayCell.weekend = Day::is_weekend), `blanks` model now
+# filled grey (#c8c8c8, same as egui) for cells after a month's last day, full
+# weekday name (DayCell.weekday / weekday-font from spike_core::weekday_font)
+# drawn only when it fits. HUD "cells n/372" now ROWS*COLS instead of "444".
+# Rebuilt APK (scripts/dev.sh spikes/slint/android/build.sh), `adb install -r`
+# Success (no uninstall).
+# slint-android-31col-full.png (portrait 1220x2712, cold launch, TotalTime 326 ms):
+#   "cells 372/372"; identical grid to egui: 31 columns, day 1 far left in every
+#   row, per-cell weekend shading, grey FEB 29-31 and APR/JUN/SEP/NOV 31,
+#   no weekday names at fit, no column header.
+# slint-android-31col-zoom.png: topResumedActivity = dev.biga.spike.slint, then
+#   8 taps on "+" at 357,2324 (from the full screenshot). "cells 99/372"; same
+#   view as egui zoom: MAR..SEP x 13..18 with full weekday names under the day
+#   numbers, per-cell weekend shading, event bands.

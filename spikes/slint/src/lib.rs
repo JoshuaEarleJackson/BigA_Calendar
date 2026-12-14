@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use slint::{ComponentHandle, ModelRc, RenderingState, VecModel};
-use spike_core::{Bench, Camera, Event, FrameStats, Phase, Year, coverage, epoch_ms};
+use spike_core::{Bench, COLS, Camera, Event, FrameStats, Phase, ROWS, Year, coverage, epoch_ms};
 
 slint::include_modules!();
 
@@ -81,8 +81,9 @@ impl State {
         scene::apply(&self.labels, f.labels);
         ui.set_overlay(
             format!(
-                "cells {}/444  frame cpu {:.2} ms avg / {:.2} max",
+                "cells {}/{}  frame cpu {:.2} ms avg / {:.2} max",
                 self.grid_cells,
+                ROWS * COLS,
                 self.stats.avg(),
                 self.stats.max()
             )

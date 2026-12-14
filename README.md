@@ -1,9 +1,9 @@
 # BigA Calendar
 
 A big-picture planning calendar: one continuous, zoomable year canvas
-(12 month rows x 37 Monday-aligned columns, inspired by
-`BAC2027-BLUE-00.webp`), written in Rust. Beta targets: Linux desktop first,
-then Android 12+. Later: iOS, macOS, Windows.
+(12 month rows x 31 columns, each month starting in the first column,
+inspired by `BAC2027-BLUE-00.webp`), written in Rust. Beta targets: Linux
+desktop first, then Android 12+. Later: iOS, macOS, Windows.
 
 Status: **M0 foundation** - tooling, CI script, and an empty domain crate.
 No UI framework has been chosen yet (see `docs/decisions.md`).

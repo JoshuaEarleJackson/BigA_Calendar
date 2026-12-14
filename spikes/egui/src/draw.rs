@@ -5,12 +5,14 @@ use eframe::egui::{
 };
 use spike_core::{
     COLS, Camera, Event, FrameStats, LABEL_W, MONTH_ABBR, Pattern, ROWS, SAFE_INSET, TITLE_H,
-    WORLD_W, Year, cell_rect, day_label, is_weekend_col, share,
+    WORLD_W, Year, cell_rect, day_label, dom_font, share, weekday_font,
 };
 
 const BLUE: Color32 = Color32::from_rgb(0, 110, 190);
 const WEEKEND: Color32 = Color32::from_rgb(214, 232, 247);
 const GRID: Color32 = Color32::from_rgb(120, 170, 215);
+/// Cells after a month's last day (not a day).
+const NON_DAY: Color32 = Color32::from_rgb(200, 200, 200);
 /// Cells beyond the viewport that are still drawn.
 pub const BUFFER: usize = 1;
 
@@ -68,10 +70,11 @@ impl Scene<'_> {
     fn cell(&self, p: &Painter, row: usize, col: usize) {
         let rect = self.screen(cell_rect(row, col));
         let Some(day) = self.year.at(row, col) else {
+            p.rect_filled(rect, 0.0, NON_DAY);
             p.rect_stroke(rect, 0.0, Stroke::new(0.5, GRID), StrokeKind::Inside);
             return;
         };
-        if is_weekend_col(col) {
+        if day.is_weekend() {
             p.rect_filled(rect, 0.0, WEEKEND);
         }
         let evs = &self.cov[day.ordinal as usize];
@@ -84,13 +87,22 @@ impl Scene<'_> {
             band_paint(p, band, &self.events[e as usize]);
         }
         p.rect_stroke(rect, 0.0, Stroke::new(0.5, GRID), StrokeKind::Inside);
-        let fs = (rect.width() * 0.3).min(28.0).round();
+        let fs = dom_font(rect.width());
         if fs >= 4.0 {
             p.text(
                 rect.left_top() + Vec2::splat(fs * 0.2),
                 Align2::LEFT_TOP,
                 day.dom.to_string(),
                 FontId::proportional(fs),
+                BLUE,
+            );
+        }
+        if let Some(wf) = weekday_font(rect.width(), rect.height()) {
+            p.text(
+                rect.left_top() + Vec2::new(fs * 0.2, fs * 1.4),
+                Align2::LEFT_TOP,
+                day.weekday_name(),
+                FontId::proportional(wf),
                 BLUE,
             );
         }

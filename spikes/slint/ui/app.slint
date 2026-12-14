@@ -19,6 +19,9 @@ export struct DayCell {
     h: length,
     dom: string,
     font: length,
+    // Full weekday name; drawn only when weekday-font > 0 (it fits).
+    weekday: string,
+    weekday-font: length,
     weekend: bool,
     label: string,
     bands: [Band],
@@ -131,6 +134,8 @@ export component AppWindow inherits Window {
                     y: b.y;
                     width: b.w;
                     height: b.h;
+                    // Not a day (after the month's last day).
+                    background: #c8c8c8;
                     border-width: 0.5px;
                     border-color: #78aad7;
                 }
@@ -174,6 +179,13 @@ export component AppWindow inherits Window {
                         y: c.font * 0.2;
                         text: c.dom;
                         font-size: c.font;
+                        color: #006ebe;
+                    }
+                    if c.weekday-font > 0px: Text {
+                        x: c.font * 0.2;
+                        y: c.font * 1.4;
+                        text: c.weekday;
+                        font-size: c.weekday-font;
                         color: #006ebe;
                     }
                 }

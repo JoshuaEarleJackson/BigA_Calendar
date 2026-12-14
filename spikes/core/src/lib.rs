@@ -14,8 +14,8 @@ pub use year::{Day, MONTH_ABBR, MONTH_NAMES, WEEKDAY_NAMES, Year};
 
 /// Year shown by every spike (hardcoded, spike scope).
 pub const YEAR: i32 = 2027;
-/// Columns: 6 (max Monday-start offset) + 31.
-pub const COLS: usize = 37;
+/// Columns: longest month (31 days); every month starts in column 0.
+pub const COLS: usize = 31;
 /// Month rows.
 pub const ROWS: usize = 12;
 
@@ -94,8 +94,40 @@ pub fn share(i: usize, n: usize) -> (f32, f32) {
     (i as f32 / n, (i as f32 + 1.0) / n)
 }
 
-/// Weekend columns (Monday-start grid): col % 7 is 5 (Sat) or 6 (Sun).
+/// Widest weekday name ("Wednesday") in em; a conservative estimate for
+/// proportional UI fonts.
+const WEEKDAY_EM: f32 = 6.0;
+/// Smallest on-screen font size (px) at which the weekday name is drawn.
+pub const WEEKDAY_MIN_FONT: f32 = 9.0;
+
+/// Day-number font size (px) for an on-screen cell `w` px wide. Spikes hide
+/// the number below 4 px.
 #[must_use]
-pub fn is_weekend_col(col: usize) -> bool {
-    col % 7 >= 5
+pub fn dom_font(w: f32) -> f32 {
+    (w * 0.3).min(28.0).round()
+}
+
+/// Font size (px) for the full weekday name in an on-screen cell of
+/// `w` x `h` px, drawn below the day number; `None` when the name does not
+/// fit (no abbreviation fallback).
+#[must_use]
+pub fn weekday_font(w: f32, h: f32) -> Option<f32> {
+    let font = (w * 0.9 / WEEKDAY_EM).min(h * 0.25).min(20.0).round();
+    let fits = dom_font(w) * 1.4 + font * 1.2 <= h;
+    (font >= WEEKDAY_MIN_FONT && fits).then_some(font)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn weekday_name_only_when_zoomed_in() {
+        // Whole-year fit on a phone: cells are ~12 px wide.
+        assert_eq!(weekday_font(12.0, 19.0), None);
+        assert_eq!(weekday_font(CELL_W, CELL_H), None);
+        let f = weekday_font(CELL_W * 3.0, CELL_H * 3.0).unwrap();
+        assert!(f >= WEEKDAY_MIN_FONT);
+        assert!(f * WEEKDAY_EM <= CELL_W * 3.0);
+    }
 }

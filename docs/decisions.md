@@ -5,7 +5,7 @@ approval; record the change here with the date and reason.
 
 | # | Area | Decision | Status |
 |---|------|----------|--------|
-| D1 | Layout | Year grid: 12 month rows x **37 weekday-aligned columns**, **Monday-start**. Each month row begins in the column of its first day's weekday; 37 = 6 (max offset, month starting on Sunday) + 31 (longest month). Weekend columns are shaded. Matches the reference image `BAC2027-BLUE-00.webp`. | Agreed |
+| D1 | Layout | Year grid: 12 month rows x **31 columns**; day *n* of every month is in column *n* (day 1 in the far-left column), with **no weekday offset**. This departs from the reference image `BAC2027-BLUE-00.webp`, whose rows are weekday-aligned (owner change 2026-12-14, replacing the earlier 37-column Monday-aligned grid). Weekend (Saturday/Sunday) cells are shaded individually by that day's weekday. Each day cell shows the full weekday name ("Monday" ... "Sunday") with the day number when the cell is zoomed large enough for the text to fit, and hides it otherwise (no abbreviation). Cells after a month's last day (e.g. 29-31 Feb, 31 Apr) are drawn blank/greyed. No 1-31 column header. | Agreed (amended by owner, 2026-12-14) |
 | D2 | Year | Displayed range is the user-selected calendar year, Jan 1 - Dec 31. No fiscal/rolling/custom years in the MVP. | Agreed |
 | D3 | Events | **All-day events only during beta.** Timed events are undecided for the post-beta MVP and need owner approval after beta feedback. | Agreed |
 | D4 | Dates | All-day events store **inclusive** `first_date` and `last_date` (what users pick). iCalendar's exclusive `DTEND` is converted on import (`last_date = DTEND - 1 day`) and export (`DTEND = last_date + 1 day`). | Agreed |
