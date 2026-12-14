@@ -1,0 +1,11 @@
+[package]
+name = "cal-domain"
+description = "Calendar domain model for BigA Calendar (UI-independent)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

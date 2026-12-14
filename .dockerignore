@@ -1,0 +1,3 @@
+# The dev image only needs the toolchain pin from the repo.
+*
+!rust-toolchain.toml

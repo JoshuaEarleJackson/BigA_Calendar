@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+# Pedantic as warnings (CI runs clippy with -D warnings). Exceptions must be
+# narrow, local (`#[expect(clippy::..., reason = "...")]`) and justified.
+pedantic = { level = "warn", priority = -1 }

@@ -1,0 +1,3 @@
+# "BigA" is the product name, not a code identifier (clippy::doc_markdown).
+# ".." keeps clippy's default list.
+doc-valid-idents = ["BigA", ".."]

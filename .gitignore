@@ -1,0 +1,15 @@
+# Build output
+target/
+
+# Agent harness scratch space
+.pydantic-ai-harness/
+
+# Secrets and signing material
+*.keystore
+*.jks
+.env
+
+# Local calendar exports (personal data). Test fixtures are allowed.
+*.ics
+!fixtures/**/*.ics
+!**/fixtures/**/*.ics

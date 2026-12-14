@@ -1,0 +1,43 @@
+# cargo-deny policy. See docs/policies.md (license + dependency policy).
+
+[graph]
+all-features = true
+
+[advisories]
+# Vulnerabilities are always errors. Also fail on unmaintained/unsound crates
+# and yanked versions. Any ignore entry needs an id, a reason and a review date.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+]
+confidence-threshold = 0.9
+# The allow-list is policy, not a reflection of current deps; don't warn about
+# entries no dependency uses yet.
+unused-allowed-license = "allow"
+# Workspace crates are unpublished but still checked against `allow`.
+private = { ignore = false }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
