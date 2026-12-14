@@ -1,0 +1,18 @@
+application: 'spike-egui'
+  frame: ''
+    unknown: ''
+    label: 'Wednesday 9 June 2027, 1 event: Trip'
+    label: 'Thursday 10 June 2027, 2 events: Trip, Dentist'
+    label: 'Friday 11 June 2027, 1 event: Trip'
+    button: '+'
+    button: '-'
+    button: 'Fit'
+    button: '2k events'
+    button: 'Left'
+    button: 'Up'
+    button: 'Down'
+    button: 'Right'
+SUMMARY app='spike-egui' nodes=14 day_nodes=3
+  sample: Wednesday 9 June 2027, 1 event: Trip
+  sample: Thursday 10 June 2027, 2 events: Trip, Dentist
+  sample: Friday 11 June 2027, 1 event: Trip

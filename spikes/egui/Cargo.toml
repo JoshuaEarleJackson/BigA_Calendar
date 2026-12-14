@@ -1,0 +1,30 @@
+[package]
+name = "spike-egui"
+description = "THROWAWAY M2 spike: year canvas with egui/eframe."
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# Standalone workspace: spikes/ are never members of the root workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "spike-egui"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "=0.38.0", features = ["glow"] }
+spike-core = { path = "../core" }
+
+# AccessKit's Android adapter only works with GameActivity (accesskit_winit
+# README), so Android uses GameActivity + a small Gradle project (android/).
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "=0.38.0", features = ["android-game-activity"] }
+egui-winit = "=0.38.0"
+
+[profile.release]
+debug = false

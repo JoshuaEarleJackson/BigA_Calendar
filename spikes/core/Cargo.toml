@@ -1,0 +1,12 @@
+[package]
+name = "spike-core"
+description = "THROWAWAY M2 spike: framework-independent year grid, camera, events."
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# Standalone workspace: spikes/ are never members of the root workspace.
+[workspace]
+
+[dependencies]

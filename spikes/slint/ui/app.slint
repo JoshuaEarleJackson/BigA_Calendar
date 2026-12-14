@@ -1,0 +1,221 @@
+// THROWAWAY M2 spike: the year canvas as Slint elements. Rust computes the
+// culled list of visible cells (screen coordinates) and pushes it as models.
+import { Button } from "std-widgets.slint";
+
+export struct Band {
+    y: length,
+    h: length,
+    color: color,
+    title: string,
+    font: length,
+    // SVG path commands for the non-colour pattern ("" = solid).
+    pattern: string,
+}
+
+export struct DayCell {
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+    dom: string,
+    font: length,
+    weekend: bool,
+    label: string,
+    bands: [Band],
+}
+
+export struct Blank {
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+}
+
+export struct Label {
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+    text: string,
+    font: length,
+}
+
+component Ctl inherits Button {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+export component AppWindow inherits Window {
+    title: "BigA spike - Slint";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: white;
+    forward-focus: keys;
+
+    in property <[DayCell]> cells;
+    in property <[Blank]> blanks;
+    in property <[Label]> labels;
+    in property <string> overlay;
+
+    callback zoom(float, length, length);
+    callback pan(length, length);
+    callback fit();
+    callback toggle-events();
+    callback resized();
+
+    changed width => { root.resized(); }
+    changed height => { root.resized(); }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == "+" || e.text == "=") { root.zoom(1.25, root.width / 2, root.height / 2); return accept; }
+            if (e.text == "-") { root.zoom(0.8, root.width / 2, root.height / 2); return accept; }
+            if (e.text == Key.LeftArrow) { root.pan(60px, 0); return accept; }
+            if (e.text == Key.RightArrow) { root.pan(-60px, 0); return accept; }
+            if (e.text == Key.UpArrow) { root.pan(0, 60px); return accept; }
+            if (e.text == Key.DownArrow) { root.pan(0, -60px); return accept; }
+            reject
+        }
+
+        gesture := ScaleRotateGestureHandler {
+            property <float> last-scale: 1.0;
+            property <Point> last-center;
+            started => {
+                self.last-scale = 1.0;
+                self.last-center = self.center;
+            }
+            updated => {
+                root.zoom(self.scale / self.last-scale, self.center.x, self.center.y);
+                root.pan(self.center.x - self.last-center.x, self.center.y - self.last-center.y);
+                self.last-scale = self.scale;
+                self.last-center = self.center;
+            }
+
+            area := TouchArea {
+                property <length> last-x;
+                property <length> last-y;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        self.last-x = self.mouse-x;
+                        self.last-y = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if (!gesture.active) {
+                        root.pan(self.mouse-x - self.last-x, self.mouse-y - self.last-y);
+                    }
+                    self.last-x = self.mouse-x;
+                    self.last-y = self.mouse-y;
+                }
+                scroll-event(e) => {
+                    root.zoom(e.delta-y > 0 ? 1.1 : 1 / 1.1, self.mouse-x, self.mouse-y);
+                    accept
+                }
+
+                for l in root.labels: Text {
+                    x: l.x;
+                    y: l.y;
+                    width: l.w;
+                    height: l.h;
+                    text: l.text;
+                    font-size: l.font;
+                    color: #006ebe;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                for b in root.blanks: Rectangle {
+                    x: b.x;
+                    y: b.y;
+                    width: b.w;
+                    height: b.h;
+                    border-width: 0.5px;
+                    border-color: #78aad7;
+                }
+                for c in root.cells: Rectangle {
+                    x: c.x;
+                    y: c.y;
+                    width: c.w;
+                    height: c.h;
+                    clip: true;
+                    background: c.weekend ? #d6e8f7 : transparent;
+                    accessible-role: text;
+                    accessible-label: c.label;
+                    for b in c.bands: Rectangle {
+                        y: b.y;
+                        height: b.h;
+                        background: b.color;
+                        if b.pattern != "": Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: self.width / 1px;
+                            viewbox-height: self.height / 1px;
+                            commands: b.pattern;
+                            stroke: #ffffff70;
+                            stroke-width: 1px;
+                        }
+                        if b.font >= 7px: Text {
+                            x: 4px;
+                            height: parent.height;
+                            text: b.title;
+                            font-size: b.font;
+                            color: white;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        border-width: 0.5px;
+                        border-color: #78aad7;
+                    }
+                    if c.font >= 4px: Text {
+                        x: c.font * 0.2;
+                        y: c.font * 0.2;
+                        text: c.dom;
+                        font-size: c.font;
+                        color: #006ebe;
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: overlay-text.preferred-width + 8px;
+        height: overlay-text.preferred-height + 8px;
+        background: #000000b4;
+        border-radius: 3px;
+        overlay-text := Text {
+            text: root.overlay;
+            color: white;
+            font-size: 13px;
+        }
+    }
+
+    Rectangle {
+        x: root.width - self.width - 8px;
+        y: root.height - self.height - 8px;
+        width: 340px;
+        height: 110px;
+        background: #202020e0;
+        border-radius: 6px;
+        VerticalLayout {
+            padding: 6px;
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 4px;
+                Ctl { text: "+"; clicked => { root.zoom(1.25, root.width / 2, root.height / 2); } }
+                Ctl { text: "-"; clicked => { root.zoom(0.8, root.width / 2, root.height / 2); } }
+                Ctl { text: "Fit"; clicked => { root.fit(); } }
+                Ctl { text: "2k events"; clicked => { root.toggle-events(); } }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                Ctl { text: "Left"; clicked => { root.pan(180px, 0); } }
+                Ctl { text: "Up"; clicked => { root.pan(0, 180px); } }
+                Ctl { text: "Down"; clicked => { root.pan(0, -180px); } }
+                Ctl { text: "Right"; clicked => { root.pan(-180px, 0); } }
+            }
+        }
+    }
+}

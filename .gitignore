@@ -13,3 +13,6 @@ target/
 *.ics
 !fixtures/**/*.ics
 !**/fixtures/**/*.ics
+
+# Exported build artifacts (scripts/export-bin.sh)
+dist/

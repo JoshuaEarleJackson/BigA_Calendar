@@ -11,6 +11,7 @@
 #                    unix:///run/user/$UID/docker.sock is used when present.
 #   ANDROID_USB=1    pass /dev/bus/usb into the container (adb to a phone).
 #   DEV_REBUILD=1    force an image rebuild.
+#   DEV_EXPORT_DIR   host dir mounted at /export (used by scripts/export-bin.sh).
 #
 # The image is (re)built automatically when it is missing or when
 # docker/Dockerfile or rust-toolchain.toml changed since it was built.
@@ -59,6 +60,9 @@ run_args() {
   # With rootful docker, run as the host user to keep file ownership sane.
   if ! docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
     RUN_ARGS+=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+  fi
+  if [[ -n "${DEV_EXPORT_DIR:-}" ]]; then
+    RUN_ARGS+=(-v "$DEV_EXPORT_DIR:/export")
   fi
   if [[ "${ANDROID_USB:-0}" == "1" ]]; then
     RUN_ARGS+=(--device /dev/bus/usb)
