@@ -65,7 +65,9 @@ run_args() {
     RUN_ARGS+=(-v "$DEV_EXPORT_DIR:/export")
   fi
   if [[ "${ANDROID_USB:-0}" == "1" ]]; then
-    RUN_ARGS+=(--device /dev/bus/usb)
+    # The container is --rm, so adb's ~/.android key must live in the
+    # cargo-home volume or the phone's USB-debugging authorization never sticks.
+    RUN_ARGS+=(--device /dev/bus/usb -e HOME=/cargo-home/adb-home)
   fi
 }
 

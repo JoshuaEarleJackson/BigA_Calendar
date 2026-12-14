@@ -76,20 +76,17 @@ RUN mkdir -p "$ANDROID_HOME/cmdline-tools" \
 
 # ---- M2 framework spike tooling (spikes/, not used by crates/) -------------
 # Own layers after the SDK so adding them did not invalidate the cache above.
-# - Tauri v2 Linux build deps (WebKitGTK 4.1 + GTK3) and tauri-cli.
+# - fontconfig + freetype headers: Slint desktop build (yeslogic-fontconfig-sys).
 # - zip: packaging NativeActivity APKs in spikes/tools/native-apk.sh.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libsoup-3.0-dev \
-      libssl-dev zip \
+      libfontconfig-dev libfreetype-dev zip \
  && rm -rf /var/lib/apt/lists/*
-RUN cargo install --locked tauri-cli@2.13.0 \
- && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
-# - Android: compileSdk 37 (Tauri 2.13 template / AGP 9.5) and Gradle 9.9.2 for
-#   the GameActivity project of the egui spike (Tauri uses its own wrapper).
+# - Android: Gradle 9.9.2 plus compileSdk 37 and Build-Tools 36.0.0 (the
+#   version AGP 9.5 uses; otherwise it downloads them on every run) for the
+#   GameActivity Gradle project of the egui spike (spikes/egui/android).
 #   GRADLE_USER_HOME sits in the cargo-home volume so downloads persist.
-#   NDK_HOME is the variable tauri-cli reads.
-RUN sdkmanager --install "platforms;android-37.0" > /dev/null
+RUN sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
 ARG GRADLE_VERSION=9.9.2
 ARG GRADLE_SHA256=971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b
 RUN curl -fsSLo /tmp/gradle.zip \
@@ -98,8 +95,7 @@ RUN curl -fsSLo /tmp/gradle.zip \
  && unzip -q /tmp/gradle.zip -d /opt \
  && rm /tmp/gradle.zip \
  && ln -s "/opt/gradle-${GRADLE_VERSION}/bin/gradle" /usr/local/bin/gradle
-ENV GRADLE_USER_HOME=/cargo-home/gradle \
-    NDK_HOME=$ANDROID_NDK_HOME
+ENV GRADLE_USER_HOME=/cargo-home/gradle
 
 # ---- Runtime layout --------------------------------------------------------
 # Tool binaries stay in /usr/local/cargo/bin (on PATH). The mutable cargo home
