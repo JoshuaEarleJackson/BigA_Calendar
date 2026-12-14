@@ -64,7 +64,9 @@ pub fn controls(ui: &egui::Ui, rect: Rect, cam: &mut Camera) -> bool {
                 ui.horizontal(|ui| {
                     button(ui, "+", || cam.zoom_centre(STEP_ZOOM));
                     button(ui, "-", || cam.zoom_centre(1.0 / STEP_ZOOM));
-                    button(ui, "Fit", || *cam = Camera::fit(cam.viewport[0], cam.viewport[1]));
+                    button(ui, "Fit", || {
+                        *cam = Camera::fit(cam.viewport[0], cam.viewport[1])
+                    });
                     button(ui, "2k events", || toggle = true);
                 });
                 ui.horizontal(|ui| {

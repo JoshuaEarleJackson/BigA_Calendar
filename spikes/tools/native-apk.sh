@@ -5,7 +5,7 @@
 # Run inside the dev container.
 #
 # Usage: spikes/tools/native-apk.sh <lib.so> <package> <label> <out.apk>
-#   lib.so   e.g. /target/spikes/egui/aarch64-linux-android/release/libspike_egui.so
+#   lib.so   e.g. /target/spikes/aarch64-linux-android/release/libspike_slint.so
 #
 # The debug keystore lives in the cargo-home volume (/cargo-home), never in the
 # repository.

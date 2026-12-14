@@ -30,10 +30,7 @@ fn rgb(c: [u8; 3]) -> Color32 {
 impl Scene<'_> {
     fn screen(&self, r: [f32; 4]) -> Rect {
         let s = self.cam.to_screen(r);
-        Rect::from_min_size(
-            self.origin + Vec2::new(s[0], s[1]),
-            Vec2::new(s[2], s[3]),
-        )
+        Rect::from_min_size(self.origin + Vec2::new(s[0], s[1]), Vec2::new(s[2], s[3]))
     }
 
     /// Paint title, month labels and the visible cells. Returns the number of
@@ -50,13 +47,14 @@ impl Scene<'_> {
             BLUE,
         );
         let range = self.cam.visible(BUFFER);
-        for row in range.rows.0..range.rows.1 {
+        let rows = MONTH_ABBR.iter().enumerate();
+        for (row, abbr) in rows.take(range.rows.1).skip(range.rows.0) {
             let r = cell_rect(row, 0);
             let label = self.screen([0.0, r[1], LABEL_W, r[3]]);
             p.text(
                 label.center(),
                 Align2::CENTER_CENTER,
-                MONTH_ABBR[row],
+                *abbr,
                 FontId::proportional((14.0 * s).round()),
                 BLUE,
             );

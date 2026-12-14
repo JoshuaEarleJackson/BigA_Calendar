@@ -1,0 +1,20 @@
+# Slint spike desktop benchmark (spikes/core/src/bench.rs, SPIKE_BENCH=1 => demo + 2,000 synthetic events)
+# Hardware: Intel Core i7-4770HQ (4C/8T, 2.2 GHz), Intel Iris Pro 5200 (Crystal Well, Haswell) iGPU, 14 GiB RAM,
+# 2880x1800 panel at scale 2; Ubuntu 26.04.1, kernel 7.0.0-42, GNOME Shell 50.1 (Wayland).
+# Window: default 1280x800 logical (2560x1600 physical), not fullscreen. Host run of the
+# container-built release binary (scripts/export-bin.sh). Date: 2026-12-10.
+# cpu = scene model rebuild (scene::build + VecModel update) + BeforeRendering..AfterRendering time.
+# wall = interval between frame starts (vsync-capped). Default renderer: winit + FemtoVG (OpenGL).
+
+$ SPIKE_BENCH=1 dist/spike-slint
+STARTUP first_frame_epoch_ms=1796870049425
+BENCH phase=full frames=240 cpu_avg_ms=22.31 cpu_p95_ms=25.60 wall_avg_ms=59.73 wall_p95_ms=64.50 wall_max_ms=74.10 cells_avg=444
+BENCH phase=mid frames=240 cpu_avg_ms=24.24 cpu_p95_ms=37.58 wall_avg_ms=39.32 wall_p95_ms=55.16 wall_max_ms=60.63 cells_avg=85
+BENCH phase=max frames=240 cpu_avg_ms=25.43 cpu_p95_ms=31.25 wall_avg_ms=41.86 wall_p95_ms=49.72 wall_max_ms=53.30 cells_avg=17
+
+# SLINT_BACKEND=winit-software is not benchmarkable with this spike: it exits with
+# "The rendering backend does not support rendering notifiers."
+
+# Startup (launch -> first rendered frame, SPIKE_BENCH=1), 5 runs, measured by a python
+# wrapper: STARTUP first_frame_epoch_ms minus time.time() taken just before Popen.
+# slint: [227, 239, 220, 238, 228] ms, median 228 ms

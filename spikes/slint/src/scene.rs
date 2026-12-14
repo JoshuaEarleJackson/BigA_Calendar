@@ -44,11 +44,12 @@ pub fn build(year: &Year, events: &[Event], cov: &[Vec<u32>], cam: &Camera) -> F
         )],
         grid_cells: range.len(),
     };
-    for row in range.rows.0..range.rows.1 {
+    let rows = MONTH_ABBR.iter().enumerate();
+    for (row, abbr) in rows.take(range.rows.1).skip(range.rows.0) {
         let r = cell_rect(row, 0);
         let lr = cam.to_screen([0.0, r[1], LABEL_W, r[3]]);
         f.labels
-            .push(label(lr, MONTH_ABBR[row].to_owned(), 14.0 * cam.scale));
+            .push(label(lr, (*abbr).to_owned(), 14.0 * cam.scale));
         for col in range.cols.0..range.cols.1 {
             let s = cam.to_screen(cell_rect(row, col));
             match year.at(row, col) {

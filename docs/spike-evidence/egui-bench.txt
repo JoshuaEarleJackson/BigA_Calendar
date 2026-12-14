@@ -1,0 +1,24 @@
+# egui spike desktop benchmark (spikes/core/src/bench.rs, SPIKE_BENCH=1 => demo + 2,000 synthetic events)
+# Hardware: Intel Core i7-4770HQ (4C/8T, 2.2 GHz), Intel Iris Pro 5200 (Crystal Well, Haswell) iGPU, 14 GiB RAM,
+# 2880x1800 panel at scale 2; Ubuntu 26.04.1, kernel 7.0.0-42, GNOME Shell 50.1 (Wayland).
+# Window: default 1280x800 logical (2560x1600 physical), not fullscreen. Host run of the
+# container-built release binary (scripts/export-bin.sh). Date: 2026-12-10.
+# cpu = eframe frame.info().cpu_usage of the previous frame (ui + tessellation + render submit).
+# wall = interval between frame starts (vsync-capped). Default renderer is wgpu (Vulkan, Mesa warns Haswell Vulkan is incomplete).
+
+$ SPIKE_BENCH=1 dist/spike-egui
+STARTUP first_frame_epoch_ms=1796870005833
+BENCH phase=full frames=240 cpu_avg_ms=8.77 cpu_p95_ms=13.68 wall_avg_ms=28.78 wall_p95_ms=43.22 wall_max_ms=53.08 cells_avg=444
+BENCH phase=mid frames=240 cpu_avg_ms=11.85 cpu_p95_ms=19.53 wall_avg_ms=27.50 wall_p95_ms=44.00 wall_max_ms=56.20 cells_avg=85
+BENCH phase=max frames=240 cpu_avg_ms=10.88 cpu_p95_ms=17.22 wall_avg_ms=26.80 wall_p95_ms=39.15 wall_max_ms=54.43 cells_avg=17
+
+$ SPIKE_BENCH=1 SPIKE_RENDERER=glow dist/spike-egui
+STARTUP first_frame_epoch_ms=1796870028831
+BENCH phase=full frames=240 cpu_avg_ms=11.31 cpu_p95_ms=15.68 wall_avg_ms=24.57 wall_p95_ms=35.21 wall_max_ms=49.90 cells_avg=444
+BENCH phase=mid frames=240 cpu_avg_ms=14.46 cpu_p95_ms=19.50 wall_avg_ms=21.72 wall_p95_ms=34.05 wall_max_ms=42.95 cells_avg=85
+BENCH phase=max frames=240 cpu_avg_ms=12.14 cpu_p95_ms=17.21 wall_avg_ms=26.74 wall_p95_ms=37.28 wall_max_ms=64.15 cells_avg=17
+
+
+# Startup (launch -> first rendered frame, SPIKE_BENCH=1), 5 runs, measured by a python
+# wrapper: STARTUP first_frame_epoch_ms minus time.time() taken just before Popen.
+# egui: [128, 121, 130, 122, 128] ms, median 128 ms

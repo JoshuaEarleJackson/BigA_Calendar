@@ -1,5 +1,5 @@
-//! THROWAWAY M2 spike code. Shared by spikes/egui, spikes/slint, spikes/tauri
-//! so the three prototypes draw the same model and the comparison is fair.
+//! THROWAWAY M2 spike code. Shared by spikes/egui and spikes/slint so both
+//! prototypes draw the same model and the comparison is fair.
 //! Never import this from crates/.
 
 mod bench;

@@ -29,7 +29,11 @@ pub enum Phase {
     Max,
 }
 
-const PHASES: [(Phase, &str); 3] = [(Phase::Full, "full"), (Phase::Mid, "mid"), (Phase::Max, "max")];
+const PHASES: [(Phase, &str); 3] = [
+    (Phase::Full, "full"),
+    (Phase::Mid, "mid"),
+    (Phase::Max, "max"),
+];
 
 /// Milliseconds since the Unix epoch (startup measurement across processes).
 #[must_use]
@@ -147,12 +151,12 @@ impl Bench {
         if k > WARMUP
             && let Some(last) = self.last_start
         {
-            self.wall.push(now.duration_since(last).as_secs_f32() * 1000.0);
+            self.wall
+                .push(now.duration_since(last).as_secs_f32() * 1000.0);
         }
         self.last_start = Some(now);
         true
     }
-
 }
 
 /// `SPIKE_VIEW=full|mid|max`: initial view preset (screenshots).
@@ -164,21 +168,20 @@ pub fn view_from_env() -> Option<Phase> {
 
 /// Put the camera into a benchmark/screenshot preset.
 pub fn preset(phase: Phase, cam: &mut Camera) {
-        *cam = Camera::fit(cam.viewport[0], cam.viewport[1]);
-        match phase {
-            Phase::Full => {}
-            Phase::Mid => cam.zoom_centre(4.0),
-            Phase::Max => {
-                cam.zoom_centre(f32::MAX);
-                // 10 June 2027: row 5, col 1 + 9 (June starts on Tuesday).
-                let r = crate::cell_rect(5, 10);
-                cam.centre_on([r[0] + r[2] / 2.0, r[1] + r[3] / 2.0]);
-            }
+    *cam = Camera::fit(cam.viewport[0], cam.viewport[1]);
+    match phase {
+        Phase::Full => {}
+        Phase::Mid => cam.zoom_centre(4.0),
+        Phase::Max => {
+            cam.zoom_centre(f32::MAX);
+            // 10 June 2027: row 5, col 1 + 9 (June starts on Tuesday).
+            let r = crate::cell_rect(5, 10);
+            cam.centre_on([r[0] + r[2] / 2.0, r[1] + r[3] / 2.0]);
         }
+    }
 }
 
 impl Bench {
-
     /// Record the frame's build time and rendered cell count.
     pub fn end_frame(&mut self, cpu_ms: f32, cells: usize) {
         let k = self.frame % (WARMUP + FRAMES);

@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use slint::{ComponentHandle, ModelRc, RenderingState, VecModel};
-use spike_core::{Bench, Camera, Event, FrameStats, Year, coverage, epoch_ms};
+use spike_core::{Bench, Camera, Event, FrameStats, Phase, Year, coverage, epoch_ms};
 
 slint::include_modules!();
 
@@ -25,6 +25,8 @@ struct State {
     render_start: Option<Instant>,
     grid_cells: usize,
     first_frame: bool,
+    /// `SPIKE_VIEW` preset, applied once the real viewport size is known.
+    pending_view: Option<Phase>,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -48,6 +50,21 @@ impl State {
             render_start: None,
             grid_cells: 0,
             first_frame: true,
+            pending_view: spike_core::view_from_env(),
+        }
+    }
+
+    /// Track the window size. On Wayland the size is only final after the
+    /// first configure, so the view preset waits for a real size.
+    fn sync_viewport(&mut self, w: f32, h: f32) {
+        if w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        if self.cam.viewport != [w, h] {
+            self.cam.resize(w, h);
+        }
+        if let Some(v) = self.pending_view.take() {
+            spike_core::preset(v, &mut self.cam);
         }
     }
 
@@ -55,9 +72,7 @@ impl State {
     fn refresh(&mut self, ui: &AppWindow) {
         let t0 = Instant::now();
         let size = ui.window().size().to_logical(ui.window().scale_factor());
-        if self.cam.viewport != [size.width, size.height] && size.width > 0.0 {
-            self.cam.resize(size.width, size.height);
-        }
+        self.sync_viewport(size.width, size.height);
         let f = scene::build(&self.year, &self.events, &self.cov, &self.cam);
         self.grid_cells = f.grid_cells;
         scene::apply(&self.cells, f.cells);
@@ -167,15 +182,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.window().set_fullscreen(true);
     }
     ui.show()?;
-    {
-        let mut s = state.borrow_mut();
-        let size = ui.window().size().to_logical(ui.window().scale_factor());
-        s.cam = Camera::fit(size.width, size.height);
-        if let Some(v) = spike_core::view_from_env() {
-            spike_core::preset(v, &mut s.cam);
-        }
-        s.refresh(&ui);
-    }
+    state.borrow_mut().refresh(&ui);
     ui.run()
 }
 

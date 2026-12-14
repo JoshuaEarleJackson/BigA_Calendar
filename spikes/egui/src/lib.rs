@@ -3,8 +3,6 @@
 mod draw;
 mod input;
 
-
-
 use eframe::egui;
 use spike_core::{Bench, Camera, Event, FrameStats, Year, coverage, epoch_ms};
 
