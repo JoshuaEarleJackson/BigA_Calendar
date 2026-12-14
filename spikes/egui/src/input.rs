@@ -1,7 +1,7 @@
 //! Pointer/touch/keyboard input and the on-screen (non-gesture) controls.
 
 use eframe::egui::{self, Key, Rect, Vec2};
-use spike_core::Camera;
+use spike_core::{Camera, SAFE_INSET};
 
 const KEY_PAN: f32 = 60.0;
 const STEP_ZOOM: f32 = 1.25;
@@ -28,14 +28,17 @@ pub fn handle(ui: &egui::Ui, resp: &egui::Response, rect: Rect, cam: &mut Camera
     if (factor - 1.0).abs() > f32::EPSILON {
         cam.zoom_at([focal.x, focal.y], factor);
     }
-    ui.input(|i| {
-        if i.key_pressed(Key::Plus) || i.key_pressed(Key::Equals) {
-            cam.zoom_centre(STEP_ZOOM);
-        }
-        if i.key_pressed(Key::Minus) {
-            cam.zoom_centre(1.0 / STEP_ZOOM);
-        }
-    });
+    ui.input(|i| key_zoom(i, cam));
+}
+
+/// Keyboard +/- zoom around the viewport centre.
+fn key_zoom(i: &egui::InputState, cam: &mut Camera) {
+    if i.key_pressed(Key::Plus) || i.key_pressed(Key::Equals) {
+        cam.zoom_centre(STEP_ZOOM);
+    }
+    if i.key_pressed(Key::Minus) {
+        cam.zoom_centre(1.0 / STEP_ZOOM);
+    }
 }
 
 fn key_pan(i: &egui::InputState) -> Vec2 {
@@ -53,20 +56,18 @@ fn key_pan(i: &egui::InputState) -> Vec2 {
     v
 }
 
-/// On-screen buttons (bottom right). Returns true when "2k events" was
-/// toggled.
+/// On-screen buttons (bottom right, above the navigation bar inset). Returns
+/// true when "2k events" was toggled.
 pub fn controls(ui: &egui::Ui, rect: Rect, cam: &mut Camera) -> bool {
     let mut toggle = false;
     egui::Area::new(egui::Id::unique("controls"))
-        .fixed_pos(rect.right_bottom() - Vec2::new(330.0, 110.0))
+        .fixed_pos(rect.right_bottom() - Vec2::new(330.0, 110.0 + SAFE_INSET[1]))
         .show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     button(ui, "+", || cam.zoom_centre(STEP_ZOOM));
                     button(ui, "-", || cam.zoom_centre(1.0 / STEP_ZOOM));
-                    button(ui, "Fit", || {
-                        *cam = Camera::fit(cam.viewport[0], cam.viewport[1])
-                    });
+                    button(ui, "Fit", || cam.refit());
                     button(ui, "2k events", || toggle = true);
                 });
                 ui.horizontal(|ui| {

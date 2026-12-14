@@ -34,6 +34,15 @@ pub const WORLD_W: f32 = LABEL_W + COLS as f32 * CELL_W + MARGIN;
 /// Whole world (poster) size.
 pub const WORLD_H: f32 = TITLE_H + ROWS as f32 * CELL_H + MARGIN;
 
+/// `[top, bottom]` logical px reserved for the status bar and the
+/// navigation/home bar on phones. SPIKE SHORTCUT: a fixed guess instead of the
+/// real window insets (proper safe-area handling is M6). Zero on desktop.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+pub const SAFE_INSET: [f32; 2] = [48.0, 48.0];
+/// `[top, bottom]` safe-area inset; desktop windows have no system bars.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub const SAFE_INSET: [f32; 2] = [0.0, 0.0];
+
 /// Number of events in the synthetic perf set.
 pub const SYNTHETIC_COUNT: usize = 2000;
 

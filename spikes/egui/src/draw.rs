@@ -4,8 +4,8 @@ use eframe::egui::{
     self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2,
 };
 use spike_core::{
-    COLS, Camera, Event, FrameStats, LABEL_W, MONTH_ABBR, Pattern, ROWS, TITLE_H, WORLD_W, Year,
-    cell_rect, day_label, is_weekend_col, share,
+    COLS, Camera, Event, FrameStats, LABEL_W, MONTH_ABBR, Pattern, ROWS, SAFE_INSET, TITLE_H,
+    WORLD_W, Year, cell_rect, day_label, is_weekend_col, share,
 };
 
 const BLUE: Color32 = Color32::from_rgb(0, 110, 190);
@@ -182,7 +182,7 @@ pub fn overlay(p: &Painter, rect: Rect, cells: usize, stats: &FrameStats) {
         stats.avg(),
         stats.max()
     );
-    let pos = rect.left_top() + Vec2::new(8.0, 8.0);
+    let pos = rect.left_top() + Vec2::new(8.0, 8.0 + SAFE_INSET[0]);
     let galley = p.layout_no_wrap(text, FontId::monospace(13.0), Color32::WHITE);
     p.rect_filled(
         Rect::from_min_size(pos, galley.size()).expand(4.0),

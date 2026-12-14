@@ -1,0 +1,68 @@
+# THROWAWAY M2 spike: xcodegen spec for one spike as an iOS app.
+# UNTESTED (written on Linux) - see README.md. Rendered by build.sh, which
+# replaces @SPIKE@ (egui|slint), @TEAM@ (BIGA_IOS_TEAM), @BUNDLE@ (bundle id)
+# and @REPO@ (absolute repo root).
+#
+# The app target has no sources: a build phase runs cargo for the pinned
+# toolchain (rust-toolchain.toml) and copies the Rust binary in as the app
+# executable; Xcode then signs the bundle (automatic signing, free Apple ID).
+name: spike-@SPIKE@
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: "@TEAM@"
+    CODE_SIGN_STYLE: Automatic
+    # Xcode 15+ sandboxes script phases; cargo must write to the repo.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  spike-@SPIKE@:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: []
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: spike-@SPIKE@
+        PRODUCT_BUNDLE_IDENTIFIER: "@BUNDLE@"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTED_PLATFORMS: iphoneos
+        ARCHS: arm64
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: BigA @SPIKE@
+        CFBundleShortVersionString: "0.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    postCompileScripts:
+      - name: cargo build spike-@SPIKE@ (aarch64-apple-ios)
+        basedOnDependencyAnalysis: false
+        shell: /bin/bash
+        script: |
+          set -euo pipefail
+          # Xcode exports SDKROOT & co. for the iOS SDK; host build scripts
+          # would link against it, so cargo runs with a clean environment.
+          # PATH covers rustup from ~/.cargo/bin and Homebrew (keg-only).
+          P="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/usr/local/opt/rustup/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+          cd "@REPO@/spikes/@SPIKE@"
+          /usr/bin/env -i HOME="$HOME" PATH="$P" IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            ${DEVELOPER_DIR:+DEVELOPER_DIR="$DEVELOPER_DIR"} \
+            cargo build --release --target aarch64-apple-ios --bin spike-@SPIKE@
+          mkdir -p "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          cp "target/aarch64-apple-ios/release/spike-@SPIKE@" "$TARGET_BUILD_DIR/$EXECUTABLE_PATH"

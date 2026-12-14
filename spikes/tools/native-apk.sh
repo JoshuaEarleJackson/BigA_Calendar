@@ -7,8 +7,8 @@
 # Usage: spikes/tools/native-apk.sh <lib.so> <package> <label> <out.apk>
 #   lib.so   e.g. /target/spikes/aarch64-linux-android/release/libspike_slint.so
 #
-# The debug keystore lives in the cargo-home volume (/cargo-home), never in the
-# repository.
+# The debug keystore (debug-keystore.sh) lives in the cargo-home volume
+# (/cargo-home), never in the repository.
 set -euo pipefail
 
 if [[ $# -ne 4 ]]; then
@@ -18,15 +18,9 @@ fi
 so="$1" pkg="$2" label="$3" out="$4"
 bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
 jar="$ANDROID_HOME/platforms/android-34/android.jar"
-ks=/cargo-home/android-debug.keystore
+ks="$("$(dirname "${BASH_SOURCE[0]}")/debug-keystore.sh")"
 libname="$(basename "$so" .so)"
 libname="${libname#lib}"
-
-if [[ ! -f "$ks" ]]; then
-  keytool -genkeypair -keystore "$ks" -alias androiddebugkey -keyalg RSA \
-    -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
-    -storepass android -keypass android >/dev/null
-fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

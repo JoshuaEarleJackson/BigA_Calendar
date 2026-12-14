@@ -251,3 +251,30 @@ UI hierchary dumped to: /sdcard/ui.xml
 #   "+", "-", "Fit", "2k events", "Left", "Up", "Down", "Right".
 # logcat --pid: no panics (only vendor HWUI "undefined symbol: fbcNotify*" noise).
 # A5 still needs a manual TalkBack check by the owner.
+
+# Fit/inset fix + stable debug key (2026-12-14)
+# spike-core: Camera::fit = whole year centred, scale = min(width fit, height fit)
+# of the area between a fixed SAFE_INSET (top 48 / bottom 48 logical px,
+# android/ios only - spike shortcut, real insets are M6). A fitted camera stays
+# fitted on resize/rotation; Fit button = Camera::refit (shared with Slint).
+# Controls panel sits SAFE_INSET[1] above the bottom, HUD SAFE_INSET[0] below the top.
+# Signing: app/build.gradle.kts debug signingConfig -> /cargo-home/android-debug.keystore
+# (spikes/tools/debug-keystore.sh, same key as the Slint APK; cert SHA-256
+# 2d941e991b8a14513c955ea660f2b761e9beaa9088754a300a395094c5250cf2).
+# One last `adb uninstall dev.biga.spike.egui` (key change), then
+# `adb install -r` Success. Proof: fresh container, rm -rf app/build, rebuild,
+#   $ adb install -r /work/dist/spike-egui-debug.apk
+#   Performing Streamed Install
+#   Success
+# (no uninstall; per-container ~/.android/debug.keystore does not exist).
+# Repeated after an iOS-only Cargo.toml change (eframe clipboard/wayland/x11/glow
+# features moved to cfg(not(target_os = "ios")); Android feature set unchanged):
+#   $ adb shell dumpsys package dev.biga.spike.egui | grep -E "firstInstall|lastUpdate"
+#   lastUpdateTime=2026-12-14 15:22:49
+#   firstInstallTime=2026-12-14 15:12:14   (3 in-place `install -r` updates since)
+# APK: 25,276,095 bytes (clean app/build; an incremental Gradle repackage grew to
+# 43 MB with the same 25 MB of entries - zip holes, not content).
+# Screenshot egui-android-full.png (portrait 1220x2712, cold launch, TotalTime 399 ms): whole
+# 12x37 grid visible ("cells 444/444"), title and JAN..DEC labels and the last
+# column on screen; HUD below the status bar; +/-/Fit/2k and Left/Up/Down/Right
+# all above the navigation bar. A1/A4 screenshot-level PASS (owner check still pending).

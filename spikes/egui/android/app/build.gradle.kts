@@ -13,6 +13,19 @@ android {
         versionName = "0.0.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
+    signingConfigs {
+        // Persistent debug key from spikes/tools/debug-keystore.sh (cargo-home
+        // volume) instead of the per-container ~/.android/debug.keystore.
+        // Well-known Android debug defaults, not a secret.
+        getByName("debug") {
+            storeFile = file(
+                System.getenv("BIGA_DEBUG_KEYSTORE") ?: "/cargo-home/android-debug.keystore"
+            )
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

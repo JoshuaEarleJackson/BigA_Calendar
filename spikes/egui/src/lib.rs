@@ -34,6 +34,22 @@ impl SpikeApp {
     }
 }
 
+/// The camera for this frame: created (fitted, plus any `SPIKE_VIEW` preset)
+/// on the first frame, then kept in sync with the window size.
+fn sync_camera(cam: &mut Option<Camera>, w: f32, h: f32) -> &mut Camera {
+    let cam = cam.get_or_insert_with(|| {
+        let mut c = Camera::fit(w, h);
+        if let Some(v) = spike_core::view_from_env() {
+            spike_core::preset(v, &mut c);
+        }
+        c
+    });
+    if cam.viewport != [w, h] {
+        cam.resize(w, h);
+    }
+    cam
+}
+
 impl SpikeApp {
     fn toggle_synthetic(&mut self) {
         let synthetic = self.events.len() <= spike_core::demo_events().len();
@@ -49,16 +65,7 @@ impl eframe::App for SpikeApp {
         let prev_frame_ms = frame.info().cpu_usage.unwrap_or(0.0) * 1000.0;
         let rect = ui.max_rect();
         let resp = ui.allocate_rect(rect, egui::Sense::click_and_drag());
-        let cam = self.cam.get_or_insert_with(|| {
-            let mut c = Camera::fit(rect.width(), rect.height());
-            if let Some(v) = spike_core::view_from_env() {
-                spike_core::preset(v, &mut c);
-            }
-            c
-        });
-        if cam.viewport != [rect.width(), rect.height()] {
-            cam.resize(rect.width(), rect.height());
-        }
+        let cam = sync_camera(&mut self.cam, rect.width(), rect.height());
         match &mut self.bench {
             Some(b) => {
                 if !b.begin_frame(cam) {
@@ -93,7 +100,17 @@ impl eframe::App for SpikeApp {
     }
 }
 
-/// Desktop entry point.
+/// `SPIKE_RENDERER=glow` selects OpenGL instead of the default wgpu (not on
+/// iOS: no OpenGL there, wgpu/Metal only).
+fn renderer() -> eframe::Renderer {
+    #[cfg(not(target_os = "ios"))]
+    if std::env::var("SPIKE_RENDERER").is_ok_and(|v| v == "glow") {
+        return eframe::Renderer::Glow;
+    }
+    eframe::Renderer::Wgpu
+}
+
+/// Desktop (and iOS) entry point.
 ///
 /// # Errors
 /// When eframe cannot create a window/renderer.
@@ -103,12 +120,7 @@ pub fn run_desktop() -> eframe::Result {
             .with_title("BigA spike - egui")
             .with_inner_size([1280.0, 800.0])
             .with_fullscreen(spike_core::fullscreen_requested()),
-        // SPIKE_RENDERER=glow selects OpenGL instead of the default wgpu.
-        renderer: if std::env::var("SPIKE_RENDERER").is_ok_and(|v| v == "glow") {
-            eframe::Renderer::Glow
-        } else {
-            eframe::Renderer::Wgpu
-        },
+        renderer: renderer(),
         ..Default::default()
     };
     eframe::run_native(

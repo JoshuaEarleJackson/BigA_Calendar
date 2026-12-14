@@ -1,7 +1,7 @@
 //! Continuous pan/zoom camera over the world (poster) rectangle.
 //! screen = world * scale + offset.
 
-use crate::{CELL_H, CELL_W, COLS, LABEL_W, ROWS, TITLE_H, WORLD_H, WORLD_W};
+use crate::{CELL_H, CELL_W, COLS, LABEL_W, ROWS, SAFE_INSET, TITLE_H, WORLD_H, WORLD_W};
 
 /// Camera state for one viewport.
 #[derive(Clone, Copy, Debug)]
@@ -10,8 +10,11 @@ pub struct Camera {
     pub scale: f32,
     /// Screen position of world origin.
     pub offset: [f32; 2],
-    /// Viewport size in screen px.
+    /// Viewport size in screen px (whole window, incl. system bars).
     pub viewport: [f32; 2],
+    /// `[top, bottom]` px covered by system bars: fit, zoom centre and the
+    /// pan clamp use the area between them (content may still draw below).
+    pub inset: [f32; 2],
 }
 
 /// Inclusive-exclusive grid ranges intersecting the viewport (+ buffer).
@@ -38,41 +41,72 @@ impl CellRange {
 }
 
 impl Camera {
-    /// Camera showing the whole year in a `w` x `h` viewport.
+    /// Camera showing the whole year in a `w` x `h` viewport, inside the
+    /// platform [`SAFE_INSET`].
     #[must_use]
     pub fn fit(w: f32, h: f32) -> Self {
+        Self::fit_inset(w, h, SAFE_INSET)
+    }
+
+    /// Whole year, centred: scale = min(width fit, height fit) of the area
+    /// between the `[top, bottom]` insets.
+    #[must_use]
+    pub fn fit_inset(w: f32, h: f32, inset: [f32; 2]) -> Self {
         let mut c = Self {
             scale: 1.0,
             offset: [0.0, 0.0],
             viewport: [w.max(1.0), h.max(1.0)],
+            inset,
         };
         c.scale = c.min_scale();
         c.clamp();
         c
     }
 
+    /// Back to the whole-year view for the current viewport (Fit button,
+    /// presets).
+    pub fn refit(&mut self) {
+        *self = Self::fit_inset(self.viewport[0], self.viewport[1], self.inset);
+    }
+
+    /// Usable height between the insets (never below 1 px).
+    fn safe_h(&self) -> f32 {
+        (self.viewport[1] - self.inset[0] - self.inset[1]).max(1.0)
+    }
+
+    /// Centre of the usable area.
+    fn centre(&self) -> [f32; 2] {
+        [self.viewport[0] / 2.0, self.inset[0] + self.safe_h() / 2.0]
+    }
+
     /// Whole year visible.
     #[must_use]
     pub fn min_scale(&self) -> f32 {
-        (self.viewport[0] / WORLD_W).min(self.viewport[1] / WORLD_H)
+        (self.viewport[0] / WORLD_W).min(self.safe_h() / WORLD_H)
     }
 
     /// One day cell fills the viewport in its limiting dimension.
     #[must_use]
     pub fn max_scale(&self) -> f32 {
-        (self.viewport[0] / CELL_W).min(self.viewport[1] / CELL_H)
+        (self.viewport[0] / CELL_W).min(self.safe_h() / CELL_H)
     }
 
-    /// New viewport size; keeps the world point at the viewport centre.
+    /// True while the whole-year view is shown.
+    fn is_fit(&self) -> bool {
+        self.scale <= self.min_scale() * (1.0 + 1e-4)
+    }
+
+    /// New viewport size. A fitted camera stays fitted (first real window
+    /// size, rotation); otherwise keeps the world point at the centre.
     pub fn resize(&mut self, w: f32, h: f32) {
-        let centre = self.to_world([self.viewport[0] / 2.0, self.viewport[1] / 2.0]);
+        if self.is_fit() {
+            *self = Self::fit_inset(w, h, self.inset);
+            return;
+        }
+        let centre = self.to_world(self.centre());
         self.viewport = [w.max(1.0), h.max(1.0)];
         self.scale = self.scale.clamp(self.min_scale(), self.max_scale());
-        self.offset = [
-            w / 2.0 - centre[0] * self.scale,
-            h / 2.0 - centre[1] * self.scale,
-        ];
-        self.clamp();
+        self.centre_on(centre);
     }
 
     /// Zoom by `factor` keeping the world point under `focal` (screen) fixed.
@@ -88,7 +122,7 @@ impl Camera {
 
     /// Zoom around the viewport centre (buttons, keyboard).
     pub fn zoom_centre(&mut self, factor: f32) {
-        self.zoom_at([self.viewport[0] / 2.0, self.viewport[1] / 2.0], factor);
+        self.zoom_at(self.centre(), factor);
     }
 
     /// Pan by a screen-space delta.
@@ -100,23 +134,24 @@ impl Camera {
 
     /// Centre world point `p` at the current scale.
     pub fn centre_on(&mut self, p: [f32; 2]) {
-        self.offset = [
-            self.viewport[0] / 2.0 - p[0] * self.scale,
-            self.viewport[1] / 2.0 - p[1] * self.scale,
-        ];
+        let c = self.centre();
+        self.offset = [c[0] - p[0] * self.scale, c[1] - p[1] * self.scale];
         self.clamp();
     }
 
     /// The year can never be lost: when the world is smaller than the
-    /// viewport on an axis it is centred, otherwise no gap past its edges.
+    /// usable area on an axis it is centred, otherwise no gap past its edges.
     fn clamp(&mut self) {
-        for (axis, world) in [(0, WORLD_W), (1, WORLD_H)] {
+        let spans = [
+            (WORLD_W, 0.0, self.viewport[0]),
+            (WORLD_H, self.inset[0], self.inset[0] + self.safe_h()),
+        ];
+        for (axis, (world, lo, hi)) in spans.into_iter().enumerate() {
             let size = world * self.scale;
-            let vp = self.viewport[axis];
-            self.offset[axis] = if size <= vp {
-                (vp - size) / 2.0
+            self.offset[axis] = if size <= hi - lo {
+                lo + (hi - lo - size) / 2.0
             } else {
-                self.offset[axis].clamp(vp - size, 0.0)
+                self.offset[axis].clamp(hi - size, lo)
             };
         }
     }
@@ -174,6 +209,47 @@ mod tests {
         assert!(c.visible(0).rows.1 - c.visible(0).rows.0 <= 2);
         c.zoom_centre(1e-6);
         assert!((c.scale - c.min_scale()).abs() < 1e-6);
+    }
+
+    /// Whole poster inside the usable area, centred on the limiting axis.
+    fn assert_whole_year_inside(c: &Camera) {
+        let s = c.to_screen([0.0, 0.0, WORLD_W, WORLD_H]);
+        let (top, bottom) = (c.inset[0], c.viewport[1] - c.inset[1]);
+        let eps = 1e-3;
+        assert!(s[0] >= -eps && s[0] + s[2] <= c.viewport[0] + eps, "{s:?}");
+        assert!(s[1] >= top - eps && s[1] + s[3] <= bottom + eps, "{s:?}");
+        let fills_w = (s[2] - c.viewport[0]).abs() < eps;
+        let fills_h = (s[3] - (bottom - top)).abs() < eps;
+        assert!(fills_w || fills_h, "not fitted: {s:?}");
+        assert_eq!(c.visible(0).len(), ROWS * COLS);
+    }
+
+    #[test]
+    fn fit_whole_year_portrait_and_landscape() {
+        for inset in [[0.0, 0.0], [48.0, 48.0]] {
+            for (w, h) in [(400.0, 880.0), (1280.0, 800.0), (880.0, 400.0)] {
+                let mut c = Camera::fit_inset(w, h, inset);
+                assert_whole_year_inside(&c);
+                c.zoom_centre(3.0);
+                c.refit();
+                assert_whole_year_inside(&c);
+            }
+        }
+    }
+
+    #[test]
+    fn resize_keeps_fit() {
+        // Slint starts at a nominal 1280x800 and only later sees the phone.
+        let mut c = Camera::fit_inset(1280.0, 800.0, [48.0, 48.0]);
+        c.resize(400.0, 880.0);
+        assert_whole_year_inside(&c);
+        c.resize(880.0, 400.0);
+        assert_whole_year_inside(&c);
+        // A zoomed camera keeps its zoom.
+        c.zoom_centre(4.0);
+        let scale = c.scale;
+        c.resize(900.0, 420.0);
+        assert!((c.scale - scale).abs() < 1e-4);
     }
 
     #[test]

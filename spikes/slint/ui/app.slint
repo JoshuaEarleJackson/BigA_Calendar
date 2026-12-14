@@ -56,6 +56,9 @@ export component AppWindow inherits Window {
     in property <[Blank]> blanks;
     in property <[Label]> labels;
     in property <string> overlay;
+    // System bar insets (spike-core SAFE_INSET; zero on desktop).
+    in property <length> safe-top;
+    in property <length> safe-bottom;
 
     callback zoom(float, length, length);
     callback pan(length, length);
@@ -180,7 +183,7 @@ export component AppWindow inherits Window {
 
     Rectangle {
         x: 8px;
-        y: 8px;
+        y: root.safe-top + 8px;
         width: overlay-text.preferred-width + 8px;
         height: overlay-text.preferred-height + 8px;
         background: #000000b4;
@@ -194,7 +197,7 @@ export component AppWindow inherits Window {
 
     Rectangle {
         x: root.width - self.width - 8px;
-        y: root.height - self.height - 8px;
+        y: root.height - root.safe-bottom - self.height - 8px;
         width: 340px;
         height: 110px;
         background: #202020e0;

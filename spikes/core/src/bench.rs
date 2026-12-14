@@ -168,7 +168,7 @@ pub fn view_from_env() -> Option<Phase> {
 
 /// Put the camera into a benchmark/screenshot preset.
 pub fn preset(phase: Phase, cam: &mut Camera) {
-    *cam = Camera::fit(cam.viewport[0], cam.viewport[1]);
+    cam.refit();
     match phase {
         Phase::Full => {}
         Phase::Mid => cam.zoom_centre(4.0),

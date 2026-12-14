@@ -187,3 +187,18 @@ UI hierchary dumped to: /sdcard/ui.xml
 # A4 on-screen +/-/Fit/arrow buttons work (note: arrow row is under the nav bar) .... PENDING
 # A5 TalkBack announces day cells (e.g. "Friday 1 January 2027, 1 event: New Year") PENDING
 # A6 rotation portrait <-> landscape keeps state and re-fits ........................ PENDING
+
+# Fit/inset fix (2026-12-14)
+# Cause: State starts with Camera::fit(1280, 800) before the window size is
+# known; Camera::resize kept that (too large) scale on the 1220x2712 phone, so
+# only ~13 columns showed. Fix in spike-core: a fitted camera stays fitted on
+# resize (also rotation); Fit = Camera::refit; fit = min(width fit, height fit),
+# centred, inside a fixed SAFE_INSET (top 48 / bottom 48 logical px, android/ios
+# only - spike shortcut, real insets are M6). app.slint gets safe-top /
+# safe-bottom: HUD below the status bar, button panel above the navigation bar.
+# APK still signed with /cargo-home/android-debug.keystore (now via
+# spikes/tools/debug-keystore.sh); `adb install -r` Success, no uninstall.
+# Screenshot slint-android-full.png (portrait, cold launch, TotalTime 407 ms):
+# whole 12x37 grid visible ("cells 444/444"), title "THE BIG CALENDAR 2027",
+# JAN..DEC labels and the last column on screen; controls fully visible above
+# the 3-button nav bar. A1 screenshot-level PASS (owner check still pending).

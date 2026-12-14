@@ -127,19 +127,21 @@ fn pattern(kind: Pattern, w: f32, h: f32) -> String {
                 y += STEP;
             }
         }
-        Pattern::Dots => {
-            let mut y = STEP / 2.0;
-            while y < h {
-                let mut x = STEP / 2.0;
-                while x < w {
-                    out += &format!("M {x:.1} {y:.1} l 1 0 ");
-                    x += STEP;
-                }
-                y += STEP;
-            }
-        }
+        Pattern::Dots => dots(&mut out, w, h),
     }
     out
+}
+
+fn dots(out: &mut String, w: f32, h: f32) {
+    let mut y = STEP / 2.0;
+    while y < h {
+        let mut x = STEP / 2.0;
+        while x < w {
+            *out += &format!("M {x:.1} {y:.1} l 1 0 ");
+            x += STEP;
+        }
+        y += STEP;
+    }
 }
 
 /// Fill the models in place (keeps item instances alive where rows exist).

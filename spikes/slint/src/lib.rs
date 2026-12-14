@@ -40,6 +40,7 @@ impl State {
             year,
             events,
             cov,
+            // Nominal size; `sync_viewport` refits once the window is known.
             cam: Camera::fit(1280.0, 800.0),
             cells: Rc::new(VecModel::default()),
             blanks: Rc::new(VecModel::default()),
@@ -110,11 +111,7 @@ fn wire_callbacks(ui: &AppWindow, state: &Shared) {
     let (s, w) = (state.clone(), ui.as_weak());
     ui.on_pan(move |dx, dy| with(&s, &w, |st| st.cam.pan(dx, dy)));
     let (s, w) = (state.clone(), ui.as_weak());
-    ui.on_fit(move || {
-        with(&s, &w, |st| {
-            st.cam = Camera::fit(st.cam.viewport[0], st.cam.viewport[1]);
-        });
-    });
+    ui.on_fit(move || with(&s, &w, |st| st.cam.refit()));
     let (s, w) = (state.clone(), ui.as_weak());
     ui.on_toggle_events(move || with(&s, &w, State::toggle_events));
     let (s, w) = (state.clone(), ui.as_weak());
@@ -173,6 +170,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ui.set_blanks(ModelRc::from(s.blanks.clone()));
         ui.set_labels(ModelRc::from(s.labels.clone()));
     }
+    ui.set_safe_top(spike_core::SAFE_INSET[0]);
+    ui.set_safe_bottom(spike_core::SAFE_INSET[1]);
     wire_callbacks(&ui, &state);
     let (s, w) = (state.clone(), ui.as_weak());
     ui.window()

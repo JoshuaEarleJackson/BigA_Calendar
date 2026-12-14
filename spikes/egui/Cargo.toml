@@ -17,8 +17,24 @@ name = "spike-egui"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "=0.38.0", features = ["glow"] }
+# eframe defaults minus clipboard/wayland/x11 (arboard treats iOS as a
+# Wayland/X11 unix and fails to build there); re-added below for non-iOS.
+eframe = { version = "=0.38.0", default-features = false, features = [
+  "accesskit",
+  "default_fonts",
+  "links",
+  "system_fonts",
+  "wgpu",
+] }
 spike-core = { path = "../core" }
+
+# Everything except iOS: the full eframe defaults plus the glow renderer
+# (SPIKE_RENDERER=glow). iOS has no OpenGL: wgpu/Metal only.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+eframe = { version = "=0.38.0", features = ["clipboard", "glow", "wayland", "web_screen_reader", "x11"] }
+# Only to keep eframe's default "winit/default" (a dependency can't name a
+# transitive feature); not used from code.
+winit = "=0.30.13"
 
 # AccessKit's Android adapter only works with GameActivity (accesskit_winit
 # README), so Android uses GameActivity + a small Gradle project (android/).
