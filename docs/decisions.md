@@ -19,3 +19,4 @@ approval; record the change here with the date and reason.
 | D12 | UI framework | **TBD in M2.** Shortlist: egui/eframe, Slint, Tauri v2. Chosen on platform coverage (Android/iOS/macOS/Windows/Linux), touch, accessibility, rendering, packaging, maintenance. | Open (M2) |
 | D13 | Complexity | Hard max cyclomatic complexity 7 per production function, enforced by `tools/complexity/check.sh`. See `docs/complexity.md`. | Agreed |
 | D14 | Rust | Pinned toolchain 1.100.1 (`rust-toolchain.toml`), edition 2024, MSRV = pinned version. | Agreed |
+| D15 | License | Project license **`MIT OR Apache-2.0`** (`LICENSE-MIT`, `LICENSE-APACHE`). Dependency license allow-list unchanged (`deny.toml`). | Agreed (owner, 2026-12-09) |

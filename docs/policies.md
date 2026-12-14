@@ -29,7 +29,10 @@
 
 ## Licenses
 
-- Project license: **`MIT OR Apache-2.0`** (pending owner confirmation).
+- Project license: **`MIT OR Apache-2.0`** - decided (owner, 2026-12-09),
+  the Rust ecosystem dual-license convention. Texts in `LICENSE-MIT` and
+  `LICENSE-APACHE`; declared once in `workspace.package.license`.
+  Contributions are dual licensed as above (see README "Contribution").
 - Allowed dependency licenses (enforced by `deny.toml`): MIT, Apache-2.0,
   Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib,
   Unicode-3.0, Unicode-DFS-2016.
