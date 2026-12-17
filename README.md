@@ -5,8 +5,13 @@ A big-picture planning calendar: one continuous, zoomable year canvas
 inspired by `BAC2027-BLUE-00.webp`), written in Rust. Beta targets: Linux
 desktop first, then Android 12+. Later: iOS, macOS, Windows.
 
-Status: **M0 foundation** - tooling, CI script, and an empty domain crate.
-No UI framework has been chosen yet (see `docs/decisions.md`).
+Status: M0 foundation done; **M2 framework spike in progress**. Throwaway
+spikes in `spikes/` (egui and Slint) are built and smoke-tested on Linux and
+on an Android phone; the iPhone proof is pending (D17), and the UI framework
+(D12) is not chosen yet. Owner amendments: no accessibility requirements
+(D16); the year grid is 12 rows x 31 columns (D1). See `docs/decisions.md`
+and `docs/spike-evidence/`. No domain/app code yet (`cal-domain` is a
+placeholder).
 
 ## Prerequisites
 
@@ -25,7 +30,8 @@ scripts/dev.sh bash                      # interactive shell
 # Full local CI (the same suite the pre-push hook runs).
 scripts/dev.sh ci/check.sh
 
-# Enable the pre-push hook (once per clone).
+# Enable the pre-push hook (once per clone). Every push then runs the full
+# ci/check.sh (a few minutes).
 git config core.hooksPath .githooks
 
 # Complexity gate only / its self-test.
@@ -34,6 +40,12 @@ scripts/dev.sh tools/complexity/test.sh
 
 # Android device access (adb) from the container.
 ANDROID_USB=1 scripts/dev.sh adb devices
+
+# M2 spikes: debug APKs to dist/, then install on the phone.
+scripts/dev.sh spikes/egui/android/build.sh
+scripts/dev.sh spikes/slint/android/build.sh
+ANDROID_USB=1 scripts/dev.sh adb install -r dist/spike-<egui|slint>-debug.apk
+# iOS (on a Mac, untested): see spikes/tools/ios/README.md
 
 # Force a dev image rebuild.
 DEV_REBUILD=1 scripts/dev.sh true
@@ -54,6 +66,7 @@ your uid:gid instead.
 - `tools/complexity/` - cyclomatic complexity gate (max 7) + fixtures.
 - `docker/`, `scripts/` - dev container.
 - `docs/` - decisions, policies, complexity rules.
+- `spikes/` - throwaway M2 framework spikes (never imported by `crates/`).
 
 ## License
 
